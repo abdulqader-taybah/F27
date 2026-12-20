@@ -1,4 +1,4 @@
-const key = "f27-shell-v2.0.3",
+const key = "f27-shell-v2.0.4",
   files = [
     "./",
     "index.html",
@@ -51,3 +51,14 @@ self.onfetch = (e) => {
       .catch(() => caches.match(r)),
   );
 };
+
+self.addEventListener("push", event => {
+  event.waitUntil(self.registration.showNotification("TESTING", {icon:"icons/f27-192.png", badge:"icons/f27-48.png",tag:"f27-test", data:{url:"./"}}));
+});
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  event.waitUntil(clients.matchAll({type:"window",includeUncontrolled:true}).then(windows => {
+    const existing=windows.find(w=>w.url.startsWith(self.registration.scope));
+    return existing?existing.focus():clients.openWindow(self.registration.scope);
+  }));
+});

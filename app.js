@@ -1250,11 +1250,11 @@ function settings() {
         "alerts()",
       ) +
       "<p>" +
-      L(
-        "Only while F27 is open on supported devices.",
-        "تعمل فقط أثناء فتح الموقع على الأجهزة المدعومة.",
-      ) +
-      "</p><hr><p>" +
+      L("Only while F27 is open on supported devices.",
+        "تعمل فقط أثناء فتح الموقع على الأجهزة المدعومة.") +
+      "</p>" +
+      btn(L("Send test notification", "إرسال إشعار تجريبي"), "testPush()", "primary") +
+      '<p id="push-test-status" role="status"></p><hr><p>' +
       L(
         "Personal data stays in this browser. Export a backup before clearing data or switching devices.",
         "بياناتك في هذا المتصفح فقط. صدّر نسخة قبل حذف البيانات أو تغيير الجهاز.",
@@ -1265,6 +1265,39 @@ function settings() {
       tr("Restore backup") +
       '<input type=file accept=".json" onchange="restore(this)"></label>',
   );
+}
+async function testPush() {
+  const status = (message) => { const el = $("#push-test-status"); if (el) el.textContent = message; };
+  if (window.f27PushBusy) return;
+  if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
+    status(L("Open F27 from your iPhone Home Screen to test push notifications.", "افتح F27 من الشاشة الرئيسية للآيفون."));
+    return;
+  }
+  const code = prompt(L("Enter your test code", "أدخل رمز الاختبار"));
+  if (!code) return;
+  window.f27PushBusy = true;
+  try {
+    if (Notification.permission !== "granted" && await Notification.requestPermission() !== "granted") throw new Error(L("Notifications were not allowed.", "لم تسمح بالإشعارات."));
+    status(L("Preparing your iPhone…", "جار تجهيز جهازك…"));
+    const registration = await navigator.serviceWorker.ready;
+    const key = "BA9itHPgWR4jEb7cXu_91Im1hjSPjFawoYj0LEUf2BU3k-8gpd05d9bigJOI284CV7_bswtiPLmUn70NMyS3Wso";
+    const applicationServerKey = Uint8Array.from(atob(key.replace(/-/g,"+").replace(/_/g,"/") + "=".repeat((4-key.length%4)%4)), c=>c.charCodeAt(0));
+    let sub = await registration.pushManager.getSubscription();
+    if (!sub) sub = await registration.pushManager.subscribe({userVisibleOnly:true, applicationServerKey});
+    await registration.update();
+    const pending = registration.installing || registration.waiting;
+    if (pending && pending.state !== "activated") await new Promise((resolve,reject)=>{
+      let timer = setTimeout(()=>{pending.removeEventListener("statechange",check);reject(new Error("Update F27 and try again."));},15000);
+      function check(){if(pending.state==="activated"){clearTimeout(timer);pending.removeEventListener("statechange",check);resolve()}else if(pending.state==="redundant"){clearTimeout(timer);pending.removeEventListener("statechange",check);reject(new Error("Update F27 and try again."))}}
+      pending.addEventListener("statechange",check);check();
+    });
+    const response = await fetch("/api/push-test", {method:"POST", headers:{"Content-Type":"application/json","X-F27":"1"},body: JSON.stringify({code:code.trim().toUpperCase(),subscription:sub.toJSON()})});
+    const result=await response.json();
+    if (!response.ok) throw new Error(result.error||"Test failed.");
+    status(L("TESTING will be sent in 10 seconds. Lock your iPhone now.", "سيصل إشعار TESTING بعد ١٠ ثوانٍ. اقفل الآيفون الآن."));
+  } catch (error) {
+    status(L("Could not schedule test: ", "تعذر إرسال الاختبار: ") + (error.message || "Unknown error"));
+  } finally {window.f27PushBusy=false}
 }
 async function alerts() {
   if (data.alerts) change("alerts", false);

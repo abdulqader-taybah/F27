@@ -1,1 +1,13 @@
-{"crons":[{"path":"/api/community","schedule":"0 2 * * *"}]}
+{
+  "crons": [
+    {
+      "path": "/api/community",
+      "schedule": "0 2 * * *"
+    }
+  ],
+  "functions": {
+    "api/push-test.js": {
+      "maxDuration": 30
+    }
+  }
+}

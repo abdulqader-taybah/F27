@@ -1,1 +1,8 @@
-{"private":true,"type":"module"}
+{
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "web-push": "4.0.0",
+    "@vercel/functions": "4.0.5"
+  }
+}
