@@ -489,6 +489,7 @@ function submitForm(e, k) {
     data[k].push(r);
   }
   save();
+  if(k==="plan")syncReminders();
   render();
 }
 function backup() {
@@ -649,6 +650,7 @@ let schoolTab = 0,
 function change(k, v) {
   data[k] = v;
   save();
+  if(k==="lang")syncReminders();
   render();
 }
 function modal(html) {
@@ -1243,18 +1245,8 @@ function settings() {
           ),
         "Save",
       ) +
-      btn(
-        L("Period alerts", "تنبيهات الحصص") +
-          " · " +
-          (data.alerts ? L("On", "مفعلة") : L("Off", "متوقفة")),
-        "alerts()",
-      ) +
-      "<p>" +
-      L("Only while F27 is open on supported devices.",
-        "تعمل فقط أثناء فتح الموقع على الأجهزة المدعومة.") +
-      "</p>" +
-      btn(L("Send test notification", "إرسال إشعار تجريبي"), "testPush()", "primary") +
-      '<p id="push-test-status" role="status"></p><hr><p>' +
+      reminderPanel() +
+      "<hr><p>" +
       L(
         "Personal data stays in this browser. Export a backup before clearing data or switching devices.",
         "بياناتك في هذا المتصفح فقط. صدّر نسخة قبل حذف البيانات أو تغيير الجهاز.",
@@ -1266,54 +1258,99 @@ function settings() {
       '<input type=file accept=".json" onchange="restore(this)"></label>',
   );
 }
-async function testPush() {
-  const status = (message) => { const el = $("#push-test-status"); if (el) el.textContent = message; };
-  if (window.f27PushBusy) return;
-  if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
-    status(L("Open F27 from your iPhone Home Screen to test push notifications.", "افتح F27 من الشاشة الرئيسية للآيفون."));
-    return;
-  }
-  const code = prompt(L("Enter your test code", "أدخل رمز الاختبار"));
-  if (!code) return;
-  window.f27PushBusy = true;
-  try {
-    if (Notification.permission !== "granted" && await Notification.requestPermission() !== "granted") throw new Error(L("Notifications were not allowed.", "لم تسمح بالإشعارات."));
-    status(L("Preparing your iPhone…", "جار تجهيز جهازك…"));
-    const registration = await navigator.serviceWorker.ready;
-    const key = "BA9itHPgWR4jEb7cXu_91Im1hjSPjFawoYj0LEUf2BU3k-8gpd05d9bigJOI284CV7_bswtiPLmUn70NMyS3Wso";
-    const applicationServerKey = Uint8Array.from(atob(key.replace(/-/g,"+").replace(/_/g,"/") + "=".repeat((4-key.length%4)%4)), c=>c.charCodeAt(0));
-    let sub = await registration.pushManager.getSubscription();
-    if (!sub) sub = await registration.pushManager.subscribe({userVisibleOnly:true, applicationServerKey});
-    await registration.update();
-    const pending = registration.installing || registration.waiting;
-    if (pending && pending.state !== "activated") await new Promise((resolve,reject)=>{
-      let timer = setTimeout(()=>{pending.removeEventListener("statechange",check);reject(new Error("Update F27 and try again."));},15000);
-      function check(){if(pending.state==="activated"){clearTimeout(timer);pending.removeEventListener("statechange",check);resolve()}else if(pending.state==="redundant"){clearTimeout(timer);pending.removeEventListener("statechange",check);reject(new Error("Update F27 and try again."))}}
+const reminderLabels = [
+  ["quizzes","Quizzes & school exams","اختبارات المدرسة"],
+  ["exams","Qudrat, Tahsili & STEP","قدرات وتحصيلي و STEP"],
+  ["holidays","School holidays","الإجازات"],
+  ["announcements","Class announcements","إعلانات الفصل"],
+  ["periods","Periods, break & assembly","الحصص والفسحة والطابور"]
+];
+const reminderKey = "f27-push-settings-v1";
+function getReminderSettings(){
+  try{return JSON.parse(localStorage.getItem(reminderKey)||"null")}catch{return null}
+}
+function reminderPanel(){
+  const current=getReminderSettings(),prefs=current?.prefs||{quizzes:true,exams:true,holidays:true,announcements:false,periods:false};
+  return '<hr><h3>'+L("Lock Screen notifications","إشعارات شاشة القفل")+'</h3><p>'+
+    L("Choose your alerts. They work even when F27 is closed. Exam dates you choose to sync are saved privately; grades stay on your device.","اختر التنبيهات. تعمل حتى عند إغلاق F27. تحفظ مواعيد الاختبارات التي تختار مزامنتها بشكل خاص، وتبقى درجاتك على جهازك.")+'</p>'+
+    reminderLabels.map(([key,en,arLabel])=>'<label style="display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;padding:8px 0"><span>'+L(en,arLabel)+'</span><input style="width:22px;height:22px;flex:none" type="checkbox" id="push-'+key+'" '+(prefs[key]?'checked':'')+'></label>').join("")+
+    '<div class=actions>'+btn(current?L("Save alerts","حفظ التنبيهات"):L("Enable notifications","تفعيل الإشعارات"),"enableReminders()","primary")+
+    (current?btn(L("Turn off","إيقاف"),"disableReminders()")+btn(L("Send test","إرسال تجربة"),"testPush()"):"")+
+    '</div><p id="push-test-status" role="status">'+(current?L("Enabled on this device. Class announcements require approval.","مفعلة على هذا الجهاز. إعلانات الفصل تتطلب الموافقة."):"")+'</p>';
+}
+function pushStatus(message){const el=$("#push-test-status");if(el)el.textContent=message}
+function reminderExams(){
+  return Object.fromEntries(tests.flatMap(name=>data.plans[name]?.status==="Booked"&&data.plans[name]?.date?[[name,data.plans[name].date]]:[]));
+}
+async function pushSubscription(allowPrompt=false){
+  if(!("Notification" in window)||!("serviceWorker" in navigator)||!("PushManager" in window))throw Error(L("On iPhone, open F27 from your Home Screen.","على الآيفون افتح F27 من الشاشة الرئيسية."));
+  if(Notification.permission!=="granted"&&(!allowPrompt||await Notification.requestPermission()!=="granted"))throw Error(L("Notifications are blocked. Check iPhone Settings.","الإشعارات محظورة. راجع إعدادات الآيفون."));
+  const reg=await navigator.serviceWorker.ready;
+  if(allowPrompt){
+    await reg.update();
+    const pending=reg.installing||reg.waiting;
+    if(pending&&pending.state!=="activated")await new Promise((resolve,reject)=>{
+      const timer=setTimeout(()=>reject(Error("Reopen F27 and try again.")),15000);
+      const check=()=>{if(pending.state==="activated"){clearTimeout(timer);resolve()}else if(pending.state==="redundant"){clearTimeout(timer);reject(Error("Reopen F27 and try again."))}};
       pending.addEventListener("statechange",check);check();
     });
-    const response = await fetch("/api/push-test", {method:"POST", headers:{"Content-Type":"application/json","X-F27":"1"},body: JSON.stringify({code:code.trim().toUpperCase(),subscription:sub.toJSON()})});
-    const result=await response.json();
-    if (!response.ok) throw new Error(result.error||"Test failed.");
-    status(L("TESTING will be sent in 10 seconds. Lock your iPhone now.", "سيصل إشعار TESTING بعد ١٠ ثوانٍ. اقفل الآيفون الآن."));
-  } catch (error) {
-    status(L("Could not schedule test: ", "تعذر إرسال الاختبار: ") + (error.message || "Unknown error"));
-  } finally {window.f27PushBusy=false}
+  }
+  let sub=await reg.pushManager.getSubscription();
+  if(!sub&&allowPrompt){
+    const key="BA9itHPgWR4jEb7cXu_91Im1hjSPjFawoYj0LEUf2BU3k-8gpd05d9bigJOI284CV7_bswtiPLmUn70NMyS3Wso";
+    sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(atob(key.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-key.length%4)%4)),c=>c.charCodeAt(0))});
+  }
+  if(!sub)throw Error(L("Re-enable notifications in Settings.","أعد تفعيل الإشعارات في الإعدادات."));
+  return sub;
 }
-async function alerts() {
-  if (data.alerts) change("alerts", false);
-  else if (
-    "Notification" in window &&
-    (await Notification.requestPermission()) === "granted"
-  )
-    change("alerts", true);
-  else
-    alert(
-      L(
-        "Notifications unavailable or blocked.",
-        "التنبيهات غير متاحة أو محظورة.",
-      ),
-    );
-  settings();
+async function reminderRequest(action,settings,sub){
+  const response=await fetch("/api/reminders",{method:"POST",headers:{"Content-Type":"application/json","X-F27":"1"},body:JSON.stringify({action,token:settings.token,prefs:settings.prefs,exams:reminderExams(),lang:ar()?"ar":"en",subscription:sub.toJSON()})});
+  const result=await response.json();
+  if(!response.ok)throw Error(result.error||"Could not update alerts.");
+  return result;
+}
+const reminderFingerprint=()=>JSON.stringify([reminderExams(),ar()]);
+async function enableReminders(){
+  if(window.f27PushBusy)return;
+  window.f27PushBusy=true;
+  pushStatus(L("Saving alerts…","جار حفظ التنبيهات…"));
+  const old=getReminderSettings();
+  const settings={token:old?.token||Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,"0")).join(""),prefs:Object.fromEntries(reminderLabels.map(([k])=>[k,$("#push-"+k)?.checked===true]))};
+  try{
+    const sub=await pushSubscription(true);
+    const result=await reminderRequest("sync",settings,sub);
+    settings.synced=Date.now();settings.fingerprint=reminderFingerprint();
+    localStorage.setItem(reminderKey,JSON.stringify(settings));
+    data.alerts=false;save();
+    window.f27PushBusy=false;window.settings();
+    pushStatus(settings.prefs.announcements&&!result.community?L("Saved. Sign into the approved Community and reopen F27 for class announcements.","تم الحفظ. سجل الدخول إلى المجتمع المعتمد ثم أعد فتح F27 للإعلانات."):L("Saved. Notifications can arrive on your Lock Screen.","تم الحفظ. ستصل الإشعارات إلى شاشة القفل."));
+  }catch(e){pushStatus(e.message)}finally{window.f27PushBusy=false}
+}
+async function disableReminders(){
+  const settings=getReminderSettings();if(!settings||window.f27PushBusy)return;
+  window.f27PushBusy=true;
+  try{
+    const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
+    if(sub){await reminderRequest("disable",settings,sub);await sub.unsubscribe()}
+    localStorage.removeItem(reminderKey);data.alerts=false;save();window.settings();
+    pushStatus(L("Notifications disabled.","تم إيقاف الإشعارات."));
+  }catch(e){pushStatus(e.message)}finally{window.f27PushBusy=false}
+}
+async function testPush(){
+  const settings=getReminderSettings();if(!settings||window.f27PushBusy)return;
+  window.f27PushBusy=true;
+  try{const sub=await pushSubscription(true);await reminderRequest("test",settings,sub);pushStatus(L("TESTING will be sent in 10 seconds. Lock your phone now.","سيصل إشعار TESTING خلال ١٠ ثوانٍ. اقفل هاتفك الآن."))}
+  catch(e){pushStatus(e.message)}finally{window.f27PushBusy=false}
+}
+async function syncReminders(force=false){
+  const current=getReminderSettings();
+  if(!current||window.f27PushBusy||(!force&&current.fingerprint===reminderFingerprint()&&Date.now()-current.synced<86400000))return;
+  window.f27PushBusy=true;
+  try{
+    const sub=await pushSubscription();
+    await reminderRequest("sync",current,sub);
+    current.synced=Date.now();current.fingerprint=reminderFingerprint();localStorage.setItem(reminderKey,JSON.stringify(current));
+  }catch{ /* Retry the next time F27 opens. */ }finally{window.f27PushBusy=false}
 }
 function render(animate = true) {
   update();
@@ -1419,17 +1456,6 @@ function refresh() {
   if (prior !== date + min) {
     if (page === 1 && schoolTab === 0 && min === 820) day = showDay;
     prior = date + min;
-    if (
-      data.alerts &&
-      bells[live]?.[0] === min &&
-      window.Notification?.permission === "granted"
-    ) {
-      const title = subject(date, bells[live][2]);
-      navigator.serviceWorker
-        ?.getRegistration()
-        .then((r) => r?.showNotification(title, { tag: "period" }))
-        .catch(() => {});
-    }
     if (page === 0 || (page === 1 && schoolTab !== 1)) render(false);
     else if (page === 1 && schoolTab === 1) {
       let old = $("#eventList");
@@ -1447,7 +1473,7 @@ words(
 route();
 setInterval(refresh, 1000);
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) refresh();
+  if (!document.hidden) {refresh();syncReminders(true);}
 });
 if ("serviceWorker" in navigator)
-  navigator.serviceWorker.register("./sw.js").catch(() => {});
+  navigator.serviceWorker.register("./sw.js").then(()=>syncReminders(true)).catch(() => {});

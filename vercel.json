@@ -8,6 +8,9 @@
   "functions": {
     "api/push-test.js": {
       "maxDuration": 30
+    },
+    "api/reminders.js": {
+      "maxDuration": 60
     }
   }
 }

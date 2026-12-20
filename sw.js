@@ -1,4 +1,4 @@
-const key = "f27-shell-v2.0.4",
+const key = "f27-shell-v2.0.5",
   files = [
     "./",
     "index.html",
@@ -52,13 +52,21 @@ self.onfetch = (e) => {
   );
 };
 
-self.addEventListener("push", event => {
-  event.waitUntil(self.registration.showNotification("TESTING", {icon:"icons/f27-192.png", badge:"icons/f27-48.png",tag:"f27-test", data:{url:"./"}}));
+const allowedRoutes=new Set(["/#0","/#1","/#3","/community.html"]);
+self.addEventListener("push",event=>{
+ let p={};try{p=event.data?.json()||{}}catch{}
+ const title=typeof p.title==="string"?p.title.slice(0,100):"F27";
+ const body=typeof p.body==="string"?p.body.slice(0,240):"";
+ const url=allowedRoutes.has(p.url)?p.url:"/#0";
+ event.waitUntil(self.registration.showNotification(title,{body,icon:"icons/f27-192.png",badge:"icons/f27-48.png",tag:"f27-"+String(p.event||"test").slice(0,120),data:{url}}));
 });
-self.addEventListener("notificationclick", event => {
-  event.notification.close();
-  event.waitUntil(clients.matchAll({type:"window",includeUncontrolled:true}).then(windows => {
-    const existing=windows.find(w=>w.url.startsWith(self.registration.scope));
-    return existing?existing.focus():clients.openWindow(self.registration.scope);
-  }));
+self.addEventListener("notificationclick",event=>{
+ event.notification.close();
+ const route=allowedRoutes.has(event.notification.data?.url)?event.notification.data.url:"/#0";
+ const target=new URL(route,self.registration.scope).href;
+ event.waitUntil(clients.matchAll({type:"window",includeUncontrolled:true}).then(async windows=>{
+  const existing=windows.find(w=>w.url.startsWith(self.registration.scope));
+  if(existing){await existing.navigate(target);return existing.focus()}
+  return clients.openWindow(target);
+ }));
 });
