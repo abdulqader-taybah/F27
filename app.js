@@ -733,8 +733,8 @@ function hero() {
             L("7:15 AM · Assembly", "٧:١٥ ص · الطابور") +
             "</b><p>" +
             L(
-              "Mr. Menshawi records the names of students who miss assembly.",
-              "الأستاذ المنشاوي يسجل أسماء الغائبين عن الطابور.",
+              "Menshawi records the names of students who miss assembly.",
+              "المنشاوي يسجل أسماء الغائبين عن الطابور.",
             ) +
             "</p>",
         )
@@ -983,7 +983,7 @@ function school() {
     "محمد عبد اللطيف",
     "مصطفى إبراهيم",
     "سمير هنداوي",
-    "مراد الحلبي",
+    "سهل المطرفي",
     "عز الدين",
     "محمد قرين",
     "علي عسيري",
