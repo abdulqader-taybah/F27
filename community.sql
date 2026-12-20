@@ -41,3 +41,16 @@ end $$;
 create trigger quota before insert on public.f27_files for each row execute function public.f27_quota();
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
  values('f27-private','f27-private',false,10000000,array['application/pdf','image/jpeg','image/png','image/webp','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.openxmlformats-officedocument.presentationml.presentation']);
+-- A signed-in database owner can generate a short-lived owner code in SQL Editor.
+create schema if not exists f27_admin;
+revoke all on schema f27_admin from public, anon, authenticated;
+create unique index f27_one_owner on public.f27_members(role) where role='owner';
+create function f27_admin.login_code() returns text language plpgsql security invoker set search_path='' as $$
+declare secret text:=replace(gen_random_uuid()::text,'-','');
+begin
+ insert into public.f27_members(name,role,invite,valid_until)
+ values('Admin','owner',encode(sha256(convert_to(secret,'utf8')),'hex'),now()+interval '10 minutes')
+ on conflict(role) where role='owner' do update set invite=excluded.invite,valid_until=excluded.valid_until,session_hash=null;
+ return secret;
+end $$;
+revoke all on function f27_admin.login_code() from public, anon, authenticated;
