@@ -722,7 +722,7 @@ function hero() {
   let alert = !reason && wd === 1 && min < 450 && name(wd, 1) === "Calculus";
   return (
     `<section class="hero ${title === tr("Calculus") ? "hell" : ""}">${landscape()}<div class="eyebrow ${cur ? "live" : ""}">${label === title ? "F27 · 12/2" : label}</div><h1>${title}</h1><p>${desc}</p>
- ${cur || next ? `<div class="split"><b class="clock" id="clock"></b><p>${tr(cur ? "Time left" : "Starts in")}</p></div>` : ""}
+ ${cur || (next && (next[2] !== "Assembly" || next[0] - min <= 60)) ? `<div class="split"><b class="clock" id="clock"></b><p>${tr(cur ? "Time left" : "Starts in")}</p></div>` : ""}
  ${cur ? `<progress aria-label="School day" max="385" value="${min - 435}"></progress>` : ""}
  ${nextText ? `<div class="row next"><div><p>${next && cur ? "Up next" : cur ? fmt(nextDate, { weekday: "long" }) : period(1)}</p><b>${nextText}</b></div><bdi>${time(next && cur ? next[0] : 450)}</bdi></div>` : ""}</section>` +
     (alert
