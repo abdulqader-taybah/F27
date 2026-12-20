@@ -1,6 +1,6 @@
 import * as webpush from 'web-push';
 import {waitUntil} from '@vercel/functions';
-import {createHash,timingSafeEqual} from 'node:crypto';
+import {createHash,createHmac,timingSafeEqual} from 'node:crypto';
 import {due} from '../server/reminder-calendar.js';
 const origin='https://f27hub.vercel.app',edge='https://znmpimpqjokdevalfbay.supabase.co/functions/v1/f27-reminders';
 const hash=v=>createHash('sha256').update(v).digest('hex');
@@ -49,7 +49,9 @@ export default async function handler(req,res){
  if(!secret||!config?.privateKey)return res.status(503).json({error:'Notification setup unavailable.'});
  try{
   const b=req.body||{};
-  if(same(req.headers.authorization,'Bearer '+secret)){
+  const stamp=req.headers['x-f27-cron-time'], signature=req.headers['x-f27-cron-signature'];
+  const authenticatedCron=typeof stamp==='string'&&/^\d{10}$/.test(stamp)&&Math.abs(Date.now()/1000-Number(stamp))<90&&['tick','clean'].includes(b.action)&&same(signature,createHmac('sha256',secret).update(stamp+':'+b.action).digest('hex'));
+  if(authenticatedCron){
    if(b.action==='clean')return res.json(await db({action:'clean'}));
    if(b.action==='tick')return res.json(await tick(config));
    return res.status(400).end();
