@@ -1,11 +1,14 @@
-const key = "f27-shell-v2.0.2",
+const key = "f27-shell-v2.0.3",
   files = [
     "./",
     "index.html",
     "style.css",
     "app.js",
     "ui.js",
-    "mark.svg",
+    "icons/f27-48.png",
+    "icons/f27-180.png",
+    "icons/f27-192.png",
+    "icons/f27-512.png",
     "app.webmanifest",
   ];
 self.oninstall = (e) =>
