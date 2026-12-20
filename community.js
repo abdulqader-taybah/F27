@@ -11,7 +11,7 @@ async function api(action,body={}){
 }
 function login(){
  state=null
- $('main').innerHTML='<article class=login><small>FAKIEH · 12/2</small><h1>Join your class</h1><p>Use the personal invitation you received from the class admin. Your first name is visible to classmates.</p><form id=join><label>First name<input name=name maxlength=32 required autocomplete=given-name></label><label>One-time code<input name=code required type=password autocomplete=off></label><button class=primary>Join community</button></form><small>Use a personal browser. Access lasts 30 days. A new browser or an expired session needs a new code.</small><details><summary>Owner sign-in</summary><form id=ownerLogin><label>Owner code<input type=password name=code required autocomplete=off></label><button>Sign in as owner</button></form></details></article>'
+ $('main').innerHTML='<article class=login><small>FAKIEH · 12/2</small><h1>Join your class</h1><p>Enter your first name and class code. The owner reviews requests before you can enter.</p><form id=join><label>First name<input name=name maxlength=32 required autocomplete=given-name></label><label>Class code<input name=code required type=password autocomplete=off></label><button class=primary>Request access</button></form><small>Use a personal browser. Access lasts 30 days. Request approval again on a new browser or after your session expires.</small><details><summary>Owner sign-in</summary><form id=ownerLogin><label>Owner username<input name=username required autocomplete=username></label><label>One-time owner code<input type=password name=code required autocomplete=off></label><button>Sign in as owner</button></form></details></article>'
 }
 const btn=(a,t,id='',cls='')=>'<button type=button data-action="'+a+'" data-id="'+esc(id)+'" class="'+cls+'">'+esc(t)+'</button>'
 const mod=()=>state.me.role!=='student',owner=()=>state.me.role==='owner'
@@ -37,8 +37,13 @@ function file(f){
  const hours=Math.ceil((Date.parse(f.expires)-Date.now())/3600000)
  return '<article><b>'+esc(f.title)+'</b><p>'+esc(f.channel)+' · '+person(f.author)+' · '+(f.bytes/1000000).toFixed(2)+' MB</p><small class="'+(hours<=24?'warn':'')+'">'+esc(f.state)+' · Expires '+when(f.expires)+(hours<=24?' · Less than 24 hours left':'')+'</small><nav>'+(f.state!=='uploading'?btn('download','Download',f.id):'')+(mod()&&f.state==='pending'?btn('approve','Approve',f.id,'primary'):'')+(mod()||f.author===state.me.id?btn('discard',f.state==='pending'?'Reject':'Delete',f.id):'')+btn('report','Report',f.id)+'</nav></article>'
 }
+function requests(){
+ if(!owner())return ''
+ const list=state.requests||[]
+ return '<article><h3>Join requests · '+list.length+'</h3><p>Match the reference with your classmate before approving. Names alone do not verify identity.</p>'+list.map(x=>'<div class=row><b>'+esc(x.name)+' · '+esc(x.id.slice(0,8))+'</b><nav>'+btn('acceptRequest','Approve student',x.id,'primary')+btn('rejectRequest','Reject',x.id)+'</nav></div>').join('')+'</article>'
+}
 function review(){
- return '<article><b>Storage · '+(state.used/1e6).toFixed(1)+' MB reserved of 900 MB</b><progress max=900000000 value="'+state.used+'"></progress><p>Pending files expire after 48 hours.</p>'+(owner()?btn('invite','Create invitation','','primary')+'<details><summary>Manage members</summary>'+state.people.map(p=>'<div>'+person(p.id)+' · '+(p.active?p.role:'removed')+(p.role==='owner'?'':'<nav>'+btn('invite','Reissue code',p.id)+(p.active&&p.name?btn(p.role==='student'?'moderator':'student',p.role==='student'?'Promote':'Demote',p.id):'')+(p.active?btn('removeMember','Remove',p.id):'')+'</nav>')+'</div>').join('')+'</details>':'')+'</article><h3>Pending uploads</h3>'+(state.files.filter(x=>x.state==='pending').map(file).join('')||'<p>Nothing waiting.</p>')+'<h3>Reports</h3>'+state.reports.map(r=>'<article>'+person(r.author)+' · '+esc(r.reason)+'<p>'+esc(r.summary)+'</p>'+(r.kind?btn(r.kind,'Remove content',r.item):'')+btn('resolve','Resolve',r.id)+'</article>').join('')
+ return requests()+'<article><b>Storage · '+(state.used/1e6).toFixed(1)+' MB reserved of 900 MB</b><progress max=900000000 value="'+state.used+'"></progress><p>Pending files expire after 48 hours.</p>'+(owner()?btn('invite','Create invitation','','primary')+'<details><summary>Manage members</summary>'+state.people.map(p=>'<div>'+person(p.id)+' · '+(p.active?p.role:'removed')+(p.role==='owner'?'':'<nav>'+btn('invite','Reissue code',p.id)+(p.active&&p.name?btn(p.role==='student'?'moderator':'student',p.role==='student'?'Promote':'Demote',p.id):'')+(p.active?btn('removeMember','Remove',p.id):'')+'</nav>')+'</div>').join('')+'</details>':'')+'</article><h3>Pending uploads</h3>'+(state.files.filter(x=>x.state==='pending').map(file).join('')||'<p>Nothing waiting.</p>')+'<h3>Reports</h3>'+state.reports.map(r=>'<article>'+person(r.author)+' · '+esc(r.reason)+'<p>'+esc(r.summary)+'</p>'+(r.kind?btn(r.kind,'Remove content',r.item):'')+btn('resolve','Resolve',r.id)+'</article>').join('')
 }
 function feed(){
  let el=$('#feed');if(!el)return
@@ -47,8 +52,12 @@ function feed(){
 }
 async function read(full=false){
  let ticket=++serial
- try{let s=await api('read');if(ticket!==serial)return;if(!s){if(state||!$('#join'))login();return}
- if(!state||s.me.role!==state.me.role){full=true;view='Posts';reply=null}
+ try{let s=await api('read');if(ticket!==serial)return;if(!s){if(state?.pending)notice('Request no longer active. Check with the class owner before retrying.');if(state||!$('#join'))login();return}
+ if(s.pending){
+  if(!state?.pending)$('main').innerHTML='<article class=login><h1>Waiting for approval</h1><p>Show this reference to your class owner so they can verify your request.</p><h2>'+esc(s.reference)+'</h2><p>This browser checks automatically. Requests expire in 48 hours.</p>'+btn('cancelRequest','Cancel request')+'</article>'
+  state=s;return
+ }
+ if(!state||state.pending||s.me.role!==state.me.role){full=true;view='Posts';reply=null}
  state=s;if(full)shell();else feed()
  }catch(e){notice(e.message)}
 }
@@ -77,15 +86,16 @@ document.addEventListener('click',e=>{
  let {action:a,id,choice}=target.dataset
  if(a==='channel')return switchTo(id,'Posts')
  if(a==='view')return switchTo(channel,id)
- let p=state.feed.find(x=>x.id===id)
+ let p=state.feed?.find(x=>x.id===id)
  if(a==='reply'||a==='cancel'){reply=a==='reply'?p:null;compose();$('#post textarea')?.focus();return}
  act(async()=>{
- if(['student','moderator','removeMember','delete','discard','close','approve','leave'].includes(a)||a==='invite'&&id){
- if(!confirm(({leave:'Signing out requires a new invitation to return.',delete:'Delete this post and its replies?',invite:'Revoke this session and issue a new code?',discard:'Permanently remove this file?',approve:'Share this file with the class?'})[a]||'Confirm '+a+'?'))return}
+ if(['acceptRequest','rejectRequest','student','moderator','removeMember','delete','discard','close','approve','leave'].includes(a)||a==='invite'&&id){
+ if(!confirm(({acceptRequest:'Approve this student after verifying their reference?',rejectRequest:'Reject this request?',leave:'You will need approval or a new owner code to return.',delete:'Delete this post and its replies?',invite:'Revoke this session and issue a new code?',discard:'Permanently remove this file?',approve:'Share this file with the class?'})[a]||'Confirm '+a+'?'))return}
  let b={id,choice:Number(choice)}
  if(a==='edit'){b.body=prompt('Edit message',p.body);if(!b.body)return}
  if(a==='report'){b.reason=prompt('What should a moderator check?');if(!b.reason)return}
  let out=await api(a,b)
+ if(a==='cancelRequest'){login();return}
  if(out.code)prompt('Copy this one-time code privately. It expires in 48 hours.',out.code)
  if(out.signedUrl){location.href=out.signedUrl;return}
  await read()
