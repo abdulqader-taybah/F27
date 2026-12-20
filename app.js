@@ -68,7 +68,7 @@ const $ = (s) => document.querySelector(s),
     [
       "2026-12-21",
       "Business · Quiz 3",
-      "Chapter 4 · Group decision making and problem solving · pp. 91–120 · WS 13–16",
+      "Chapter 4 · Group decision making and problem solving · pp. 91–120 · WS 13–15",
     ],
     [
       "2026-12-22",
@@ -79,7 +79,7 @@ const $ = (s) => document.querySelector(s),
     [
       "2026-12-24",
       "French · Quiz 3",
-      "Livre 4 · Unit 3 lessons 1–3 and Unit 4 lesson 1 · pp. 28–39 · WS 13–15",
+      "Livre 4 · Unit 3 lessons 1–2 and Unit 4 lesson 1 · pp. 28–39 · WS 13–15",
     ],
     ["2026-12-24", "Quiz 3 reports"],
     ["2027-01-03", "Final exams", "January 3–6"],
@@ -841,6 +841,46 @@ function pinSlide(j) {
   selected = idOf(slides[j]);
   change("pin", data.pin === selected ? "" : selected);
 }
+const quizMaterials = {
+  "2026-12-21": [
+    ["Worksheet 13 — Group dynamics", "nbQxRr7198", "PDF"],
+    ["Worksheet 13 — Answer key", "yVQNEV2vwp", "PDF"],
+    ["Worksheet 14 — Building sustainable agreements", "5VMvW6xE9B", "PDF"],
+    ["Worksheet 15 — Check with teacher", "1RQ7YNAB9G", "PDF · Posted as 16; printed as 15, Chapter 3"],
+  ],
+  "2026-12-22": [
+    ["History practice packet", "yVQNNnKBQp", "PDF · Practice pages 7–9 cover the quiz topics"],
+  ],
+  "2026-12-23": [
+    ["Worksheet 9 — Al-A'raf 28–30", "1RQ7ro2pwG", "DOCX"],
+    ["Worksheet 10 — Al-A'raf 31–33", "oewdENndQZ", "DOCX"],
+    ["Worksheet 11 — Al-A'raf 40–43", "21M5zBOv9A", "DOCX"],
+    ["Worksheet 12 — Al-A'raf 44–46", "AYMgdNXy9q", "DOCX"],
+    ["Worksheet 13 — Al-A'raf 175–179", "a3wooqrAwP", "DOCX"],
+    ["Answers — Worksheet 9", "0y9JJ1O49Y", "ViewClass preview"],
+    ["Answers — Worksheet 10", "LP9rPZboQX", "ViewClass preview"],
+    ["Answers — Worksheet 11", "LP9rPLX8QX", "ViewClass preview"],
+    ["Answers — Worksheet 12", "qgQmjLXPMY", "ViewClass preview"],
+  ],
+  "2026-12-24": [
+    ["French · Quiz 3 Revision", "yVQNEagBwp", "PDF · 5 pages"],
+  ],
+};
+function materialSheet(i) {
+  const e = events[i], files = e && quizMaterials[e[0]];
+  if (!files || !isQuiz(e)) return;
+  modal(
+    heading(L("Study materials", "مواد المذاكرة"), closeBtn()) +
+    "<p>" + esc(tr(e[1])) + "</p>" +
+    files.map(([name, id, kind]) =>
+      '<div class="item"><div class="tile">' + icon("book") +
+      '</div><div class="grow"><b>' + esc(name) + '</b><p>' + esc(kind) +
+      '</p></div>' + external("https://my.viewclass.com/library/attachment/" + id + "/view", L("Open", "فتح")) + '</div>'
+    ).join("") +
+    "<p>" + L("Original teacher files on ViewClass. Your school login may be required.", "ملفات المعلم الأصلية على فيوكلاس. قد تحتاج إلى تسجيل الدخول.") + "</p>" +
+    btn(L("Back to checklist", "العودة إلى القائمة"), "quizSheet(" + i + ")")
+  );
+}
 function quizSheet(i) {
   let e = events[i];
   if (!e) return;
@@ -857,7 +897,9 @@ function quizSheet(i) {
             `<label class=item><input type=checkbox ${checks[i + "-" + j] ? "checked" : ""} onchange="(data.checks??={})['${i}-${j}']=this.checked;save()">${esc(s)}</label>`,
         )
         .join("") +
-      view(),
+      (quizMaterials[e[0]] && isQuiz(e)
+        ? btn(icon("book") + L("View study materials", "عرض مواد المذاكرة"), "materialSheet(" + i + ")", "primary")
+        : view()),
   );
 }
 function home() {
