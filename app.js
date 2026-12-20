@@ -68,7 +68,7 @@ const $ = (s) => document.querySelector(s),
     [
       "2026-12-21",
       "Business · Quiz 3",
-      "Chapter 4 · Group decision making and problem solving · pp. 91–120 · WS 13–15",
+      "Complete the revision worksheet · Review the answer key",
     ],
     [
       "2026-12-22",
@@ -843,10 +843,7 @@ function pinSlide(j) {
 }
 const quizMaterials = {
   "2026-12-21": [
-    ["Worksheet 13 — Group dynamics", "https://fakih.viewclass.com/library/attachements/Yhlsave52qQ7PdjdRz4roK5AqaNXc8F0j4RwbGPR.pdf", "PDF"],
-    ["Worksheet 13 — Answer key", "https://fakih.viewclass.com/library/attachements/IOKLvyVbpHKnxyEtMXyG5dzvIVhx0wtMVkNUu3tJ.pdf", "PDF"],
-    ["Worksheet 14 — Building sustainable agreements", "https://fakih.viewclass.com/library/attachements/6yVo4TaiXC5dElxdXmDNFxmo34VVsRkTtI3SjtO5.pdf", "PDF"],
-    ["Worksheet 15 — Check with teacher", "https://fakih.viewclass.com/library/attachements/ZjeI03JbxAlE4AIkRWaQFrjSFXjtcmuAxvdqhbuv.pdf", "PDF · Posted as 16; printed as 15, Chapter 3"],
+    ["Business revision worksheet (with answer key)", "https://fakih.viewclass.com/library/attachements/ZjeI03JbxAlE4AIkRWaQFrjSFXjtcmuAxvdqhbuv.pdf", "PDF · 6 pages · Only required material"],
   ],
   "2026-12-22": [
     ["History practice packet", "https://fakih.viewclass.com/library/attachements/6r0gJ1RiZSSd26HkFEmQKIpyPbeIos2oOUqGo7QE.pdf", "PDF · Practice pages 7–9 cover the quiz topics"],
@@ -885,7 +882,8 @@ function quizSheet(i) {
   let e = events[i];
   if (!e) return;
   let topics = e[2].split(/ · | and (?=Unit )/),
-    checks = data.checks || {};
+    checks = data.checks || {},
+    checkId = e[0] === "2026-12-21" ? "business-quiz3-revision" : i;
   modal(
     heading(e[1], closeBtn()) +
       "<p>" +
@@ -894,7 +892,7 @@ function quizSheet(i) {
       topics
         .map(
           (s, j) =>
-            `<label class=item><input type=checkbox ${checks[i + "-" + j] ? "checked" : ""} onchange="(data.checks??={})['${i}-${j}']=this.checked;save()">${esc(s)}</label>`,
+            `<label class=item><input type=checkbox ${checks[checkId + "-" + j] ? "checked" : ""} onchange="(data.checks??={})['${checkId}-${j}']=this.checked;save()">${esc(s)}</label>`,
         )
         .join("") +
       (quizMaterials[e[0]] && isQuiz(e)
