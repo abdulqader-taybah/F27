@@ -1,4 +1,5 @@
 const prefs = JSON.parse(localStorage.getItem("f27-v1") || "{}");
+words("Enter your first name and use 2027 as the class code, then wait for approval.=أدخل اسمك الأول واستخدم 2027 كرمز للفصل، ثم انتظر الموافقة.");
 document.body.className = prefs.theme || "Green";
 document.querySelector(".dock").innerHTML = dock(7, true);
 if (prefs.lang === "ar") {
@@ -52,7 +53,7 @@ async function api(action, body = {}) {
 function login() {
   state = null;
   $("main").innerHTML =
-    "<article class=login><small>FAKIEH · 12/2</small><h1>Join your class</h1><p>Enter your first name and class code. The owner reviews requests before you can enter.</p><form id=join><label>First name<input name=name maxlength=32 required autocomplete=given-name></label><label>Class code<input name=code required type=password autocomplete=off></label><button class=primary>Request access</button></form><small>Use a personal browser. Access lasts 30 days. Request approval again on a new browser or after your session expires.</small><details><summary>Owner sign-in</summary><form id=ownerLogin><label>Owner username<input name=username required autocomplete=username></label><label>One-time owner code<input type=password name=code required autocomplete=off></label><button>Sign in as owner</button></form></details></article>";
+    "<article class=login><small>FAKIEH · 12/2</small><h1>Join your class</h1><p>Enter your first name and use 2027 as the class code, then wait for approval.</p><form id=join><label>First name<input name=name maxlength=32 required autocomplete=given-name></label><label>Class code<input name=code required type=password autocomplete=off></label><button class=primary>Request access</button></form><small>Use a personal browser. Access lasts 30 days. Request approval again on a new browser or after your session expires.</small><details><summary>Owner sign-in</summary><form id=ownerLogin><label>Owner username<input name=username required autocomplete=username></label><label>One-time owner code<input type=password name=code required autocomplete=off></label><button>Sign in as owner</button></form></details></article>";
 }
 const btn = (a, t, id = "", cls = "") =>
   '<button type=button data-action="' +
