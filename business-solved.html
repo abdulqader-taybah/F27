@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#104d41">
+<title>F27 · Business solved worksheet</title>
+<link rel="icon" href="icons/f27-48.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><a class="brand bare" href="./">F27</a></header>
+<main>
+<section>
+<h1>Business · Quiz 3</h1>
+<p style="margin:10px 0">Solved worksheet · 6 pages</p>
+<p id="status" role="status">Preparing your PDF…</p>
+<div id="buttons" class="actions" hidden style="margin-top:16px">
+<a id="open" class="primary">Open solved PDF</a>
+<a id="download" download="Business-Quiz-3-Solved.pdf">Download PDF</a>
+</div>
+<a href="./" class="link" style="margin-top:16px">Back to F27</a>
+<noscript>Enable JavaScript to view the solved worksheet.</noscript>
+</section>
+</main>
+<script>
+const source = "https://fakih.viewclass.com/library/attachements/ZjeI03JbxAlE4AIkRWaQFrjSFXjtcmuAxvdqhbuv.pdf";
+const statusEl = document.getElementById("status");
+const digest = async data => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", data)), x => x.toString(16).padStart(2,"0")).join("");
+try { document.body.className=JSON.parse(localStorage.getItem("f27-v1")||"{}").theme||"Green"; } catch {}
+document.getElementById("buttons").style.display="none";
+async function prepare(){
+  try {
+    const [metadata, original] = await Promise.all([fetch("solved-patch.json"), fetch(source)]);
+    if(!metadata.ok || !original.ok)throw new Error("Could not load the worksheet.");
+    const patch = await metadata.json();
+    const originalBytes = new Uint8Array(await original.arrayBuffer());
+    if(originalBytes.length !== patch.sourceSize || await digest(originalBytes) !== patch.sourceSha)throw new Error("The source worksheet has changed.");
+    const solved = new Uint8Array(patch.solvedSize);
+    let offset=0;
+    for(const segment of patch.segments){
+      const bytes=typeof segment==="string" ? Uint8Array.from(atob(segment),c=>c.charCodeAt(0)):originalBytes.subarray(segment[0],segment[0]+segment[1]);
+      solved.set(bytes,offset);
+      offset+=bytes.length;
+    }
+    if(offset!==patch.solvedSize || await digest(solved)!==patch.solvedSha)throw new Error("PDF verification failed.");
+    const url=URL.createObjectURL(new Blob([solved],{type:"application/pdf"}));
+    document.getElementById("open").href=url;
+    document.getElementById("download").href=url;
+    document.getElementById("buttons").hidden=false;
+    document.getElementById("buttons").style.display="";
+    statusEl.textContent="Your solved PDF is ready.";
+    // Open the PDF in the same tab. The controls remain available if the browser does not navigate.
+    if(!new URLSearchParams(location.search).has("manual") && !history.state?.opened){
+      history.replaceState({opened:true},"");
+      location.assign(url);
+    }
+  }catch(error){
+    statusEl.textContent="Could not prepare the solved version. Check your connection and try again.";
+    const retry=document.createElement("button");retry.textContent="Try again";retry.onclick=()=>location.reload();statusEl.after(retry);
+  }
+}
+prepare();
+</script>
+</body></html>

@@ -843,7 +843,7 @@ function pinSlide(j) {
 }
 const quizMaterials = {
   "2026-12-21": [
-    ["Business revision worksheet (with answer key)", "https://fakih.viewclass.com/library/attachements/ZjeI03JbxAlE4AIkRWaQFrjSFXjtcmuAxvdqhbuv.pdf", "PDF · 6 pages · Only required material"],
+    ["Business revision worksheet — solved", "business-solved.html", "PDF · 6 pages · Only required material"],
   ],
   "2026-12-22": [
     ["History practice packet", "https://fakih.viewclass.com/library/attachements/6r0gJ1RiZSSd26HkFEmQKIpyPbeIos2oOUqGo7QE.pdf", "PDF · Practice pages 7–9 cover the quiz topics"],
