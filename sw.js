@@ -1,0 +1,11 @@
+const key='f27-shell-v2.0.1',files=['./','index.html','style.css','app.js','ui.js','mark.svg','app.webmanifest']
+self.oninstall=e=>e.waitUntil(caches.open(key).then(c=>c.addAll(files)).then(()=>self.skipWaiting()))
+self.onactivate=e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('f27-shell-')&&k!==key).map(k=>caches.delete(k)))).then(()=>clients.claim()))
+self.onfetch=e=>{
+ const r=e.request
+ if(r.method!=='GET'||!files.some(f=>new URL(f,self.registration.scope).href===r.url))return
+ e.respondWith(fetch(r,{cache:'no-cache'}).then(async res=>{
+ if(!res.ok)return (await caches.match(r))||res
+ const cache=await caches.open(key);await cache.put(r,res.clone());return res
+ }).catch(()=>caches.match(r)))
+}
