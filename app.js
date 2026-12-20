@@ -18,13 +18,11 @@ function go(n){page=n;day=undefined;render();scrollTo(0,0)}
 const btn=(t,f,c='')=>'<button class="'+c+'" onclick="'+f+'">'+t+'</button>',heading=(a,b='')=>'<div class=row><h2>'+a+'</h2>'+b+'</div>',card=s=>'<section>'+s+'</section>',option=arr=>arr.map(x=>'<option>'+esc(x)+'</option>').join(''),field=(title,key,type='text',value='',attr='required')=>'<label>'+title+'<input name="'+key+'" type="'+type+'" value="'+esc(value)+'" '+attr+'></label>',select=(title,key,arr)=>'<label>'+title+'<select name="'+key+'">'+option(arr)+'</select></label>',form=(k,s,t='Add')=>'<form onsubmit="submitForm(event,\''+k+'\')">'+s+'<button class=primary>'+t+'</button></form>',empty=t=>'<p style="padding:16px 0">'+t+'</p>',tabs=(arr,i,key)=>'<div class="actions tabs">'+arr.map((x,j)=>btn(x,key+'='+j+';render()',j===i?'active':'')).join('')+'</div>';
 function schedule(d,short=false){let rows=bells.map(([a,b,n],i)=>'<div class="item '+(d===wd&&i===live?'active':'')+'"><div class=tile>'+(typeof n==='number'?'P'+n:'·')+'</div><div class=grow><b>'+name(d,n)+'</b><p>'+time(a)+' – '+time(b)+'</p></div>'+(d===wd&&i===live?'<span class=tag>Now</span>':'')+'</div>');return short?rows.slice(Math.max(0,live),Math.max(0,live)+5).join(''):rows.join('')}
 function upcoming(event){
- const [s,title]=event;
+ const [s,title,category]=event;
  if(s!==date)return s>date;
- if(!events.includes(event)||!title.endsWith(' · Quiz 3'))return true;
- const subject=({AI:6,Business:8,History:9,Tafsir:3,French:4})[title.split(' · ')[0]];
- const period=(week[wd]?.lastIndexOf(subject)??-1)+1;
- const cutoff=bells.find(b=>b[2]===period)?.[1]??810;
- return min<cutoff;
+ // All school quizzes end at 1:30 PM Makkah time, just before prayer.
+ const quiz=category==='Quiz'||(events.includes(event)&&/ · Quiz [0-9]+$/.test(title));
+ return !quiz||min<810;
 }
 function agenda(list){return list.map(([s,t,m])=>'<div class=item><div class=tile><small>'+fmt(s,{month:'short'})+'</small>'+Number(s.slice(-2))+'</div><div class=grow><b>'+esc(t)+'</b><p>'+esc(m||fmt(s,{weekday:'long',year:'numeric',month:'short',day:'numeric'}))+'</p></div></div>').join('')||empty('No upcoming events.')}
 function home(){
