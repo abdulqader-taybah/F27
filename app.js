@@ -1,72 +1,1380 @@
-const $=s=>document.querySelector(s),esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),pages=['Home','Schedule','Planner','Exams','Grades','Study'],days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],subjects=['English Literature','Calculus','Art & Design','Tafsir','French','Chemistry','Artificial Intelligence','Advanced Biology','Business','History 2','Physics','Linguistic Competencies 3','Physical Education'],week=[[0,1,2,3,4,5,6,7],[1,5,8,3,0,9,10,11],[5,8,3,1,0,6,3,10],[12,7,1,10,1,0,11,8],[11,0,6,1,7,0,4]],bells=[[435,450,'Assembly'],[450,495,1],[497,542,2],[543,587,3],[588,633,4],[633,652,'Break'],[653,693,5],[693,733,6],[733,773,7],[773,810,8],[810,820,'Prayer']],breaks=[['2026-09-23','2026-09-26','National Day'],['2026-11-20','2026-11-28','Autumn break'],['2027-01-08','2027-01-16','Midyear break'],['2027-02-19','2027-02-22','Founding Day'],['2027-02-26','2027-03-13','Eid al-Fitr'],['2027-04-30','2027-05-22','Eid al-Adha']],tests=['Qudrat','Tahsili','STEP'],events=[
-['2026-12-20','AI · Quiz 3','Unit 2 lesson 5 and Unit 3 lessons 1–3 · pp. 112–157 · WS 9–12'],
-['2026-12-21','Business · Quiz 3','Chapter 4 · Group decision making and problem solving · pp. 91–120 · WS 13–16'],
-['2026-12-22','History · Quiz 3','معارك الدفاع والجوانب الحضارية للدولة السعودية الأولى · ص ٢٨–٣٢'],
-['2026-12-23','Tafsir · Quiz 3','سورة الأعراف · ص ٣٤–٥٠ · أوراق ٩–١٣'],
-['2026-12-24','French · Quiz 3','Livre 4 · Unit 3 lessons 1–3 and Unit 4 lesson 1 · pp. 28–39 · WS 13–15'],
-['2026-12-24','Quiz 3 reports'],['2027-01-03','Final exams','January 3–6'],['2027-01-07','Midyear reports'],['2027-01-17','Semester 2 begins'],['2027-02-08','Tahsili registration','Boys · Makkah & Jeddah · Opening time unconfirmed'],['2027-02-15','Tahsili registration','Girls · Makkah & Jeddah · Opening time unconfirmed'],['2027-04-18','Late registration · Boys','Tahsili'],['2027-05-02','Late registration · Girls','Tahsili'],['2027-05-27','Tahsili · Window 1','May 27–31'],['2027-06-04','Tahsili · Window 2','June 4–8'],['2027-07-01','Last school day','Summer break after dismissal'],...breaks.map(([a,b,c])=>[a,c,'Through '+b])];
-let data={theme:'Green',tasks:[],grades:[],scores:[],notes:[],plans:{},...JSON.parse(localStorage.getItem('f27-v1')||'{}')},page=0,day,exam=0,now,date,wd,min,live,showDay,reason,nextDate,prior,all,filter='All',end=0,left=1500;
-const save=()=>{try{localStorage.setItem('f27-v1',JSON.stringify(data))}catch{alert('Could not save. Export a backup before leaving.')}},pad=n=>String(n).padStart(2,'0'),iso=d=>d.toISOString().slice(0,10),dt=s=>new Date(s+'T00:00:00Z'),fmt=(s,o={month:'short',day:'numeric'})=>dt(s).toLocaleDateString('en-US',{...o,timeZone:'UTC'}),time=m=>(Math.floor(m/60)%12||12)+':'+pad(m%60)+(m>=720?' PM':' AM'),duration=s=>(s>=3600?Math.floor(s/3600)+':':'')+pad(Math.floor(s/60)%60)+':'+pad(s%60),off=s=>s<'2026-08-30'?'Before term':s>='2027-07-02'?'Summer break':breaks.find(([a,b])=>s>=a&&s<=b)?.[2]||(dt(s).getUTCDay()>4?'Weekend':''),name=(d,n)=>typeof n=='string'?n:subjects[week[d]?.[n-1]]||'No class listed';
-function update(){
-now=new Date(Date.now()+10800000);date=iso(now);wd=now.getUTCDay();min=now.getUTCHours()*60+now.getUTCMinutes();reason=off(date);if(date>='2027-01-03'&&date<='2027-01-06')reason='Final exams';
-live=reason?-1:bells.findIndex(([a,b])=>a<=min&&min<b);
-nextDate=date;while(nextDate<'2027-07-02'&&(off(nextDate)||(nextDate===date&&min>=810)))nextDate=iso(new Date(+dt(nextDate)+86400000));
-showDay=live>=0?wd:nextDate>='2027-07-02'?0:dt(nextDate).getUTCDay();
-all=[...events,...tests.flatMap(x=>data.plans[x]?.date?[[data.plans[x].date,x+' · My exam']]:[]),...data.tasks.filter(x=>!x.done).map(x=>[x.date,x.title,x.type])].sort((a,b)=>a[0].localeCompare(b[0]));
+const $ = (s) => document.querySelector(s),
+  esc = (s) =>
+    String(s ?? "")
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;"),
+  pages = ["Home", "Schedule", "Planner", "Exams", "Grades", "Study"],
+  days = [
+    "Sunday",
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+  ],
+  subjects = [
+    "English Literature",
+    "Calculus",
+    "Art & Design",
+    "Tafsir",
+    "French",
+    "Chemistry",
+    "Artificial Intelligence",
+    "Advanced Biology",
+    "Business",
+    "History 2",
+    "Physics",
+    "Linguistic Competencies 3",
+    "Physical Education",
+  ],
+  week = [
+    [0, 1, 2, 3, 4, 5, 6, 7],
+    [1, 5, 8, 3, 0, 9, 10, 11],
+    [5, 8, 3, 1, 0, 6, 3, 10],
+    [12, 7, 1, 10, 1, 0, 11, 8],
+    [11, 0, 6, 1, 7, 0, 4],
+  ],
+  bells = [
+    [435, 450, "Assembly"],
+    [450, 495, 1],
+    [497, 542, 2],
+    [543, 587, 3],
+    [588, 633, 4],
+    [633, 652, "Break"],
+    [653, 693, 5],
+    [693, 733, 6],
+    [733, 773, 7],
+    [773, 810, 8],
+    [810, 820, "Prayer"],
+  ],
+  breaks = [
+    ["2026-09-23", "2026-09-26", "National Day"],
+    ["2026-11-20", "2026-11-28", "Autumn break"],
+    ["2027-01-08", "2027-01-16", "Midyear break"],
+    ["2027-02-19", "2027-02-22", "Founding Day"],
+    ["2027-02-26", "2027-03-13", "Eid al-Fitr"],
+    ["2027-04-30", "2027-05-22", "Eid al-Adha"],
+  ],
+  tests = ["Qudrat", "Tahsili", "STEP"],
+  events = [
+    [
+      "2026-12-20",
+      "AI · Quiz 3",
+      "Unit 2 lesson 5 and Unit 3 lessons 1–3 · pp. 112–157 · WS 9–12",
+    ],
+    [
+      "2026-12-21",
+      "Business · Quiz 3",
+      "Chapter 4 · Group decision making and problem solving · pp. 91–120 · WS 13–16",
+    ],
+    [
+      "2026-12-22",
+      "History · Quiz 3",
+      "معارك الدفاع والجوانب الحضارية للدولة السعودية الأولى · ص ٢٨–٣٢",
+    ],
+    ["2026-12-23", "Tafsir · Quiz 3", "سورة الأعراف · ص ٣٤–٥٠ · أوراق ٩–١٣"],
+    [
+      "2026-12-24",
+      "French · Quiz 3",
+      "Livre 4 · Unit 3 lessons 1–3 and Unit 4 lesson 1 · pp. 28–39 · WS 13–15",
+    ],
+    ["2026-12-24", "Quiz 3 reports"],
+    ["2027-01-03", "Final exams", "January 3–6"],
+    ["2027-01-07", "Midyear reports"],
+    ["2027-01-17", "Semester 2 begins"],
+    [
+      "2027-02-08",
+      "Tahsili registration",
+      "Boys · Makkah & Jeddah · Opening time unconfirmed",
+    ],
+    [
+      "2027-02-15",
+      "Tahsili registration",
+      "Girls · Makkah & Jeddah · Opening time unconfirmed",
+    ],
+    ["2027-04-18", "Late registration · Boys", "Tahsili"],
+    ["2027-05-02", "Late registration · Girls", "Tahsili"],
+    ["2027-05-27", "Tahsili · Window 1", "May 27–31"],
+    ["2027-06-04", "Tahsili · Window 2", "June 4–8"],
+    ["2027-07-01", "Last school day", "Summer break after dismissal"],
+    ...breaks.map(([a, b, c]) => [a, c, "Through " + b]),
+  ];
+let data = {
+    theme: "Green",
+    tasks: [],
+    grades: [],
+    scores: [],
+    notes: [],
+    plans: {},
+    ...JSON.parse(localStorage.getItem("f27-v1") || "{}"),
+  },
+  page = 0,
+  day,
+  exam = 0,
+  now,
+  date,
+  wd,
+  min,
+  live,
+  showDay,
+  reason,
+  nextDate,
+  prior,
+  all,
+  filter = "All",
+  end = 0,
+  left = 1500;
+const save = () => {
+    try {
+      localStorage.setItem("f27-v1", JSON.stringify(data));
+    } catch {
+      alert("Could not save. Export a backup before leaving.");
+    }
+  },
+  pad = (n) => String(n).padStart(2, "0"),
+  iso = (d) => d.toISOString().slice(0, 10),
+  dt = (s) => new Date(s + "T00:00:00Z"),
+  fmt = (s, o = { month: "short", day: "numeric" }) =>
+    dt(s).toLocaleDateString(ar() ? "ar-SA-u-ca-gregory" : "en-US", {
+      ...o,
+      timeZone: "UTC",
+    }),
+  time = (m) =>
+    (Math.floor(m / 60) % 12 || 12) +
+    ":" +
+    pad(m % 60) +
+    (m >= 720 ? " PM" : " AM"),
+  duration = (s) =>
+    (s >= 3600 ? Math.floor(s / 3600) + ":" : "") +
+    pad(Math.floor(s / 60) % 60) +
+    ":" +
+    pad(s % 60),
+  off = (s) =>
+    s < "2026-08-30"
+      ? "Before term"
+      : s >= "2027-07-02"
+        ? "Summer break"
+        : breaks.find(([a, b]) => s >= a && s <= b)?.[2] ||
+          (dt(s).getUTCDay() > 4 ? "Weekend" : ""),
+  name = (d, n) =>
+    typeof n == "string" ? n : subjects[week[d]?.[n - 1]] || "No class listed";
+function update() {
+  now = new Date(Date.now() + 10800000);
+  date = iso(now);
+  wd = now.getUTCDay();
+  min = now.getUTCHours() * 60 + now.getUTCMinutes();
+  reason = off(date);
+  if (date >= "2027-01-03" && date <= "2027-01-06") reason = "Final exams";
+  live = reason ? -1 : bells.findIndex(([a, b]) => a <= min && min < b);
+  nextDate = date;
+  while (
+    nextDate < "2027-07-02" &&
+    (off(nextDate) || (nextDate === date && min >= 810))
+  )
+    nextDate = iso(new Date(+dt(nextDate) + 86400000));
+  showDay =
+    live >= 0 ? wd : nextDate >= "2027-07-02" ? 0 : dt(nextDate).getUTCDay();
+  all = [
+    ...events,
+    ...tests.flatMap((x) =>
+      data.plans[x]?.date && data.plans[x].status !== "Completed"
+        ? [[data.plans[x].date, x + " · My exam"]]
+        : [],
+    ),
+    ...data.tasks.filter((x) => !x.done).map((x) => [x.date, x.title, x.type]),
+  ].sort((a, b) => a[0].localeCompare(b[0]));
 }
-function go(n){page=n;day=undefined;render();scrollTo(0,0)}
-const btn=(t,f,c='')=>'<button class="'+c+'" onclick="'+f+'">'+t+'</button>',heading=(a,b='')=>'<div class=row><h2>'+a+'</h2>'+b+'</div>',card=s=>'<section>'+s+'</section>',option=arr=>arr.map(x=>'<option>'+esc(x)+'</option>').join(''),field=(title,key,type='text',value='',attr='required')=>'<label>'+title+'<input name="'+key+'" type="'+type+'" value="'+esc(value)+'" '+attr+'></label>',select=(title,key,arr)=>'<label>'+title+'<select name="'+key+'">'+option(arr)+'</select></label>',form=(k,s,t='Add')=>'<form onsubmit="submitForm(event,\''+k+'\')">'+s+'<button class=primary>'+t+'</button></form>',empty=t=>'<p style="padding:16px 0">'+t+'</p>',tabs=(arr,i,key)=>'<div class="actions tabs">'+arr.map((x,j)=>btn(x,key+'='+j+';render()',j===i?'active':'')).join('')+'</div>';
-function schedule(d,short=false){let rows=bells.map(([a,b,n],i)=>'<div class="item '+(d===wd&&i===live?'active':'')+'"><div class=tile>'+(typeof n==='number'?'P'+n:'·')+'</div><div class=grow><b>'+name(d,n)+'</b><p>'+time(a)+' – '+time(b)+'</p></div>'+(d===wd&&i===live?'<span class=tag>Now</span>':'')+'</div>');return short?rows.slice(Math.max(0,live),Math.max(0,live)+5).join(''):rows.join('')}
-function upcoming(event){
- const [s,title,category]=event;
- if(s!==date)return s>date;
- // All school quizzes end at 1:30 PM Makkah time, just before prayer.
- const quiz=category==='Quiz'||(events.includes(event)&&/ · Quiz [0-9]+$/.test(title));
- return !quiz||min<810;
+const btn = (t, f, c = "") =>
+    '<button class="' + c + '" onclick="' + f + '">' + t + "</button>",
+  heading = (a, b = "") => "<div class=row><h2>" + a + "</h2>" + b + "</div>",
+  card = (s) => "<section>" + s + "</section>",
+  option = (arr) => arr.map((x) => "<option>" + esc(x) + "</option>").join(""),
+  field = (title, key, type = "text", value = "", attr = "required") =>
+    "<label>" +
+    title +
+    '<input name="' +
+    key +
+    '" type="' +
+    type +
+    '" value="' +
+    esc(value) +
+    '" ' +
+    attr +
+    "></label>",
+  select = (title, key, arr) =>
+    "<label>" +
+    title +
+    '<select name="' +
+    key +
+    '">' +
+    option(arr) +
+    "</select></label>",
+  form = (k, s, t = "Add") =>
+    "<form onsubmit=\"submitForm(event,'" +
+    k +
+    "')\">" +
+    s +
+    "<button class=primary>" +
+    t +
+    "</button></form>",
+  empty = (t) => '<p style="padding:16px 0">' + t + "</p>",
+  tabs = (arr, i, key) =>
+    '<div class="actions tabs">' +
+    arr
+      .map((x, j) =>
+        btn(x, key + "=" + j + ";render()", j === i ? "active" : ""),
+      )
+      .join("") +
+    "</div>";
+function upcoming(event) {
+  const [s, title, category] = event;
+  if (s !== date) return s > date;
+  // All school quizzes end at 1:30 PM Makkah time, just before prayer.
+  const quiz =
+    category === "Quiz" ||
+    (events.includes(event) && / · Quiz [0-9]+$/.test(title));
+  return !quiz || min < 810;
 }
-function agenda(list){return list.map(([s,t,m])=>'<div class=item><div class=tile><small>'+fmt(s,{month:'short'})+'</small>'+Number(s.slice(-2))+'</div><div class=grow><b>'+esc(t)+'</b><p>'+esc(m||fmt(s,{weekday:'long',year:'numeric',month:'short',day:'numeric'}))+'</p></div></div>').join('')||empty('No upcoming events.')}
-function home(){
-let cur=bells[live],nxt=reason?null:bells.find(([a])=>a>min),title=cur?name(wd,cur[2]):reason||(min<435?'Before school':min>=810?'School’s out':'Passing time'),label=cur?'Live · '+(typeof cur[2]=='number'?'Period '+cur[2]:cur[2]):'Fakieh · Grade 12/2',after=nextDate>='2027-07-02',next=nxt?name(wd,nxt[2])+' · '+time(nxt[0]):reason==='Final exams'?'Check your exam timetable':after?'Enjoy your break':fmt(nextDate,{weekday:'short',month:'short',day:'numeric'})+' · '+name(showDay,1);
-return '<div class=row><h1>'+(data.name?'Hi, '+esc(data.name):'Today')+'</h1><p>'+fmt(date,{weekday:'long',day:'numeric',month:'long'})+'</p></div><div class=hero><canvas></canvas><div><span class=eyebrow>'+label+'</span><h1>'+title+'</h1><p>'+(cur?time(cur[0])+' – '+time(cur[1]):reason||'Makkah time')+'</p><div class=row>'+(cur||nxt?'<div><div class=eyebrow>'+(cur?'Time left':'Starts in')+'</div><b class=clock id=clock></b></div>':'')+'<div><div class=eyebrow>'+(nxt?'Up next':'Next school day')+'</div><b>'+next+'</b></div></div></div></div><div class=grid>'+card(heading((showDay===wd&&!reason?'Today’s':days[showDay]+'’s')+' schedule',btn('Full week →','go(1)','link'))+schedule(showDay,true))+'<div class=stack>'+ (date<='2027-02-15'?registration():'')+card(heading('Coming up',btn('Calendar →','go(2)','link'))+agenda(all.filter(upcoming).slice(0,3)))+card(heading('My tasks',btn('+ Add task','go(2)','link'))+tasks(true))+'</div></div>'}
-function del(k,i){data[k].splice(i,1);save();render()}
-const remove=(k,i)=>btn('Delete',"del('"+k+"',"+i+")",'link');
-function tasks(short=false,type=''){return data.tasks.map((x,i)=>({...x,i})).filter(x=>(!short||!x.done)&&(!type||x.type===type)).sort((a,b)=>a.done-b.done||a.date.localeCompare(b.date)).slice(0,short?4:Infinity).map(x=>'<div class=item><input type=checkbox aria-label="Complete" '+(x.done?'checked':'')+' onchange="data.tasks['+x.i+'].done=this.checked;save();render()"><div class=grow style="'+(x.done?'text-decoration:line-through':'')+'"><b>'+esc(x.title)+'</b><p>'+esc(x.type)+' · '+esc(x.date)+(x.date<date&&!x.done?' · Overdue':'')+'</p></div>'+(short?'':remove('tasks',x.i))+'</div>').join('')||empty(short?'All caught up.':'Add your first task above.')}
-function eventPanel(){return card(heading('Upcoming events')+agenda(all.filter(upcoming))+'<details><summary>Past events</summary>'+agenda(all.filter(x=>!upcoming(x)).reverse())+'</details>')}
-function planner(){return yearView()+card(heading('Tasks & deadlines')+form('tasks',field('Task','title')+select('Category','type',['Homework','Project','Quiz',...tests,...subjects,'Other'])+field('Due','date','date',date))+tasks())+'<div id="eventList">'+eventPanel()+'</div>'}
-const score=(t='Score %',k='score',v='')=>field(t,k,'number',v,'min=0 max=100 step=any required');
-function exams(){let x=tests[exam],plan=data.plans[x]||{},list=data.scores.filter(r=>r.type===x),todo=data.tasks.filter(r=>r.type===x),count=todo.filter(r=>r.done).length;return tabs(tests,exam,'exam')+(exam===1?registration():'')+card(heading(x+' study plan',plan.date?'<span class=tag>'+Math.round((dt(plan.date)-dt(date))/86400000)+' days from today</span>':'')+form('plan',field('Exam date','date','date',plan.date,'')+field('Target %','target','number',plan.target,'min=0 max=100 step=any')+field('Daily goal','goal','text',plan.goal,'placeholder="e.g. 20 questions"'),'Save plan')+'<p>'+count+' of '+todo.length+' sessions completed</p><progress value="'+count+'" max="'+(todo.length||1)+'"></progress>'+form('session',field('Topic or practice set','title')+field('Study date','date','date',date),'Plan session')+tasks(false,x))+card(heading('Attempt history',list.length?'<span class=tag>Best '+Math.max(...list.map(r=>+r.score))+'%</span>':'')+form('scores',select('Attempt','kind',['Practice','Official'])+score()+field('Taken','date','date',date),'Log score')+historyRows('scores',x))+(exam===1?card(heading('Tahsili dates')+agenda(events.filter(r=>r.join('').includes('Tahsili')))): '')}
-function historyRows(k,type){return data[k].map((r,i)=>!type||type===r.type?'<div class=item><div class=grow><b>'+esc(r.kind)+'</b><p>'+esc(r.date||r.title)+'</p></div><b>'+esc(r.score)+'%</b>'+remove(k,i)+'</div>':'').reverse().join('')}
-function grades(){let g=data.grades,avg=g.reduce((s,r)=>s+(+r.score),0)/(g.length||1);return card(heading('Subject grades',g.length?'<span class=tag>Mean '+avg.toFixed(2)+'%</span>':'')+empty('Enter one overall grade per subject. Each subject counts equally. Saving again replaces its grade.')+form('grades',select('Subject','kind',subjects)+score(),'Save grade')+historyRows('grades'))+card(heading('موزونة · Weighted score')+empty('Set your university’s weights. The values below are an example.')+form('weighted',['School','Qudrat','Tahsili'].map((x,i)=>'<div class=grow>'+score(x,'s'+i,i===0&&g.length?avg.toFixed(2):'')+score('Weight %','w'+i,[30,30,40][i])+'</div>').join(''),'Calculate')+'<b id=weighted></b>')+card(heading('Required final score')+form('required',score('Current average','current')+score('Final weight','weight')+score('Target','target'),'Calculate')+'<b id=required></b>')}
-function study(){return card(heading('Focus timer')+'<h1 id=timer></h1><div class=actions>'+btn(end?'Pause':'Start','toggleTimer()','primary')+btn('25 min','reset(1500)')+btn('5 min break','reset(300)')+btn('50 min','reset(3000)')+'</div>')+card(heading('Notes & flashcards')+form('notes',field('Question or title','title')+select('Subject','kind',[...tests,...subjects])+'<label>Answer or notes<textarea name=body required></textarea></label>','Save')+data.notes.map((r,i)=>'<div class=item><details class=grow><summary>'+esc(r.title)+' · '+esc(r.kind)+'</summary><p style="white-space:pre-wrap">'+esc(r.body)+'</p></details>'+remove('notes',i)+'</div>').join(''))}
-function reset(n){end=0;left=n;render()}
-function toggleTimer(){if(end){left=Math.max(0,Math.ceil((end-Date.now())/1000));end=0}else end=Date.now()+(left||1500)*1000;render()}
-function submitForm(e,k){e.preventDefault();let r=Object.fromEntries(new FormData(e.target)),x=tests[exam];if(k==='weighted'){let a=[0,1,2];$('#weighted').textContent=Math.abs(a.reduce((v,i)=>v+ +r['w'+i],0)-100)<.0001?(a.reduce((v,i)=>v+r['s'+i]*r['w'+i],0)/100).toFixed(2)+'%':'Weights must total 100%';return}
-if(k==='required'){let n=(r.target*100-r.current*(100-r.weight))/r.weight;$('#required').textContent=+r.weight===0?'Enter a positive final weight':n>100?'Target exceeds the available points':Math.max(0,n).toFixed(2)+'% needed';return}
-if(k==='plan')data.plans[x]=r;else if(k==='profile'){data.name=r.name;$('dialog').close()}else{if(k==='session'||k==='scores')r.type=x;if(k==='session')k='tasks';if(k==='tasks')r.done=false;if(k==='grades')data.grades=data.grades.filter(o=>o.kind!==r.kind);data[k].push(r)}save();render()}
-function settings(){let d=$('dialog');d.innerHTML=heading('Appearance',btn('Close',"$('dialog').close()",'link'))+['Light','Dark','Green','Burgundy'].map((x,i)=>btn('<span class=dot style="background:'+['white','#191e25','#126149','#832441'][i]+'"></span>'+x,"data.theme='"+x+"';save();render();settings()",data.theme===x?'active':'')).join(' ')+form('profile',field('Display name','name','text',data.name,'maxlength=24'),'Save')+'<p>Saved on this browser only. Anyone using this browser profile can see your entries. Export before clearing site data.</p>'+btn('Export backup','backup()')+'<label>Restore backup<input type=file accept=".json" onchange="restore(this)"></label>';if(!d.open)d.showModal()}
-function backup(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='F27-'+date+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
-async function restore(el){try{let o=JSON.parse(await el.files[0].text());if(!['Green','Dark','Light','Burgundy'].includes(o.theme)||!o.plans||!['tasks','scores','grades','notes'].every(k=>Array.isArray(o[k])&&o[k].every(r=>r&&typeof r==='object'&&Object.values(r).every(v=>['string','boolean'].includes(typeof v))))||o.tasks.some(r=>!/^\d{4}-\d\d-\d\d$/.test(r.date))||tests.some(t=>o.plans[t]?.date&&isNaN(+dt(o.plans[t].date))))throw Error();if(confirm('Replace current browser data with this backup?')){data=o;save();location.reload()}}catch{alert('Choose a valid F27 backup.')}}
-function render(){update();prior=date+min;document.body.className=data.theme;$('nav').innerHTML=pages.map((x,i)=>btn(x,'go('+i+')',page===i?'active':'')).join('')+'<a href="community.html">Community</a>';day??=showDay;$('main').innerHTML=(page?'<h1>'+pages[page]+'</h1>':'')+[home,()=>tabs(days.slice(0,5).map(x=>x.slice(0,3)),day,'day')+card(heading(days[day],'<span class=tag>Winter hours</span>')+schedule(day)),planner,exams,grades,study][page]()+'<footer>F27 · Fakieh 12/2 · made by abdulqader the great · Makkah time</footer>';paint();tick()}
-function tick(){if($('#clock'))$('#clock').textContent=duration(((bells[live]?.[1]??bells.find(([a])=>a>min)?.[0]??min)-min)*60-now.getUTCSeconds());if(end&&end<=Date.now()){end=0;left=0;if(page===5)render()}if($('#timer'))$('#timer').textContent=duration(end?Math.ceil((end-Date.now())/1000):left)}
-setInterval(()=>{update();if(page===2&&prior!==date+min&&$("#eventList")){let expanded=$("#eventList details").open;$("#eventList").innerHTML=eventPanel();$("#eventList details").open=expanded;prior=date+min}if(prior!==date+min&&page===0&&!$('dialog').open)render();else tick()},1000)
-function paint(){let c=$('canvas');if(!c)return;let w=c.width=c.offsetWidth*2,h=c.height=c.offsetHeight*2,g=c.getContext('2d'),css=getComputedStyle(document.body),color=k=>css.getPropertyValue('--'+k),bg=color('hero'),hill=color('hill'),sun=color('sun'),grad=g.createLinearGradient(w*.27,0,w,h*.35);grad.addColorStop(0,bg);grad.addColorStop(1,hill);g.fillStyle=grad;g.fillRect(0,0,w,h);let r=Math.min(h*.22,w*.085);g.fillStyle=sun;g.beginPath();g.arc(w*.81,h*.39,r,0,7);g.fill();for(let i=0;i<5;i++){g.beginPath();g.moveTo(0,h);for(let x=0;x<=w;x++){let t=x/w,y=.64+i*.085+.09*Math.sin(t*14+i*3)+.034*Math.sin(t*41+i*4)+.012*Math.sin(t*96+i)+.003*Math.sin(x*12)-.16*t;g.lineTo(x,y*h)}g.lineTo(w,h);g.fillStyle=bg;g.globalAlpha=.28+i*.16;g.fill()}g.globalAlpha=1;g.strokeStyle=bg;g.lineWidth=3;for(let [x,y] of [[.69,.25],[.72,.19],[.74,.31]]){g.beginPath();g.moveTo(x*w-13,y*h);g.quadraticCurveTo(x*w-4,y*h,x*w,y*h+7);g.quadraticCurveTo(x*w+4,y*h,x*w+14,y*h-3);g.stroke()}let veil=g.createLinearGradient(0,0,w,0);veil.addColorStop(0,bg);veil.addColorStop(.85,'transparent');g.fillStyle=veil;g.fillRect(0,0,w,h)}
-
-function registration(){
-let target=date<='2027-02-08'?'2027-02-08':'2027-02-15',n=(dt(target)-dt(date))/86400000
-return card(heading('Tahsili registration',n>=0?'<span class=tag>'+(n?n+' days':'Today')+'</span>':'')+'<p>Makkah & Jeddah · 2027</p><div class=item><div class=grow><b>Feb 8 · Boys &nbsp; / &nbsp; Feb 15 · Girls</b><p>Opening hour unconfirmed</p></div><a href="https://sadeed.etec.gov.sa/" target="_blank" rel="noopener">Sadeed ↗</a></div>')
+function agenda(list) {
+  return (
+    list
+      .map((event) => {
+        let [s, t, m] = event;
+        return (
+          "<div class=item><div class=tile><small>" +
+          fmt(s, { month: "short" }) +
+          "</small>" +
+          Number(s.slice(-2)) +
+          "</div><div class=grow><b>" +
+          (isQuiz(event)
+            ? btn(
+                esc(t) + icon("right"),
+                "quizSheet(" + events.indexOf(event) + ")",
+                "link",
+              )
+            : esc(tr(t))) +
+          "</b><p>" +
+          esc(
+            m ||
+              fmt(s, {
+                weekday: "long",
+                year: "numeric",
+                month: "short",
+                day: "numeric",
+              }),
+          ) +
+          "</p></div></div>"
+        );
+      })
+      .join("") || empty("No upcoming events.")
+  );
 }
-function yearView(){
-let total=0,remain=0,months='',next=breaks.find(b=>b[1]>=date)
-for(let i=7;i<=18;i++){
-let d=new Date(Date.UTC(2026,i,1)),month=d.getUTCMonth(),cells='<span></span>'.repeat(d.getUTCDay()),title=fmt(iso(d),{month:'long',year:'numeric'})
-while(d.getUTCMonth()===month){
-let s=iso(d),closed=off(s),weekend=d.getUTCDay()>4
-if(!closed){total++;if(s>date)remain++}
-cells+='<span class="'+(closed&&closed!=='Weekend'?'vac':weekend?'wk':'')+(s===date?' today':'')+'" title="'+s+' · '+(closed||'School day')+'">'+d.getUTCDate()+'</span>'
-d.setUTCDate(d.getUTCDate()+1)
+function del(k, i) {
+  data[k].splice(i, 1);
+  save();
+  render();
 }
-months+='<div><b>'+title+'</b><div class=month>'+[...'SMTWTFS'].map(x=>'<b>'+x+'</b>').join('')+cells+'</div></div>'
+const remove = (k, i) => btn("Delete", "del('" + k + "'," + i + ")", "link");
+function tasks(short = false, type = "") {
+  return (
+    data.tasks
+      .map((x, i) => ({ ...x, i }))
+      .filter(
+        (x) =>
+          (!short ||
+            (!x.done &&
+              (x.type !== "Quiz" || upcoming([x.date, x.title, x.type])))) &&
+          (!type || x.type === type),
+      )
+      .sort((a, b) => a.done - b.done || a.date.localeCompare(b.date))
+      .slice(0, short ? 4 : Infinity)
+      .map(
+        (x) =>
+          '<div class=item><input type=checkbox aria-label="Complete" ' +
+          (x.done ? "checked" : "") +
+          ' onchange="data.tasks[' +
+          x.i +
+          '].done=this.checked;save();render()"><div class=grow style="' +
+          (x.done ? "text-decoration:line-through" : "") +
+          '"><b data-raw>' +
+          esc(x.title) +
+          "</b><p>" +
+          esc(tr(x.type)) +
+          " · " +
+          esc(x.date) +
+          (x.date < date && !x.done ? " · Overdue" : "") +
+          "</p></div>" +
+          (short ? "" : remove("tasks", x.i)) +
+          "</div>",
+      )
+      .join("") ||
+    empty(short ? "All caught up." : "Add your first task above.")
+  );
 }
-return card(heading('School year · 2026–27','<span class=tag>'+remain+' school days after today</span>')+'<p>Makkah & Jeddah · Friday–Saturday weekends · Estimated from the regional calendar</p>'+ (next?'<div class=item><b>'+next[2]+'</b> '+fmt(next[0])+' – '+fmt(next[1])+' <span class=tag>'+(next[0]<=date?'On break':(dt(next[0])-dt(date))/86400000+' days away')+'</span></div>':'')+'<details open><summary>Breaks & holidays</summary>'+breaks.map(([a,b,t])=>'<div class="row holiday"><b>'+t+'</b><span>'+fmt(a)+' – '+fmt(b)+'</span></div>').join('')+'<div class="row holiday"><b>Summer break</b>After school on July 1</div></details><details style="margin-top:14px"><summary>View all 12 months</summary><p>Gray marks weekends. Shaded dates are school breaks or outside term. Today is outlined.</p><div class=months>'+months+'</div></details>')
+function eventPanel() {
+  return card(
+    heading("Upcoming events") +
+      agenda(all.filter(upcoming)) +
+      "<details><summary>Past events</summary>" +
+      agenda(all.filter((x) => !upcoming(x)).reverse()) +
+      "</details>",
+  );
 }
-window.onresize=paint;render()
+const score = (t = "Score %", k = "score", v = "") =>
+  field(t, k, "number", v, "min=0 max=100 step=any required");
+function historyRows(k, type) {
+  return data[k]
+    .map((r, i) =>
+      !type || type === r.type
+        ? "<div class=item><div class=grow><b>" +
+          esc(r.kind) +
+          "</b><p>" +
+          esc(r.date || r.title) +
+          "</p></div><b>" +
+          esc(r.score) +
+          "%</b>" +
+          remove(k, i) +
+          "</div>"
+        : "",
+    )
+    .reverse()
+    .join("");
+}
+function grades() {
+  let g = data.grades,
+    avg = g.reduce((s, r) => s + +r.score, 0) / (g.length || 1);
+  return (
+    card(
+      heading(
+        "Subject grades",
+        g.length ? "<span class=tag>Mean " + avg.toFixed(2) + "%</span>" : "",
+      ) +
+        empty(
+          "Enter one overall grade per subject. Each subject counts equally. Saving again replaces its grade.",
+        ) +
+        form(
+          "grades",
+          select("Subject", "kind", subjects) + score(),
+          "Save grade",
+        ) +
+        historyRows("grades"),
+    ) +
+    card(
+      heading("موزونة · Weighted score") +
+        empty(
+          "Set your university’s weights. The values below are an example.",
+        ) +
+        form(
+          "weighted",
+          ["School", "Qudrat", "Tahsili"]
+            .map(
+              (x, i) =>
+                "<div class=grow>" +
+                score(x, "s" + i, i === 0 && g.length ? avg.toFixed(2) : "") +
+                score("Weight %", "w" + i, [30, 30, 40][i]) +
+                "</div>",
+            )
+            .join(""),
+          "Calculate",
+        ) +
+        "<b id=weighted></b>",
+    ) +
+    card(
+      heading("Required final score") +
+        form(
+          "required",
+          score("Current average", "current") +
+            score("Final weight", "weight") +
+            score("Target", "target"),
+          "Calculate",
+        ) +
+        "<b id=required></b>",
+    )
+  );
+}
+function study() {
+  return (
+    tabs(["Focus timer", "Notes & flashcards"], studyTab, "studyTab") +
+    (studyTab === 0
+      ? card(
+          heading("Focus timer") +
+            "<h1 id=timer></h1><div class=actions>" +
+            btn(end ? "Pause" : "Start", "toggleTimer()", "primary") +
+            btn("25 min", "reset(1500)") +
+            btn("5 min break", "reset(300)") +
+            btn("50 min", "reset(3000)") +
+            "</div>",
+        )
+      : card(
+          heading("Notes & flashcards") +
+            form(
+              "notes",
+              field("Question or title", "title") +
+                select("Subject", "kind", [...tests, ...subjects]) +
+                "<label>Answer or notes<textarea name=body required></textarea></label>",
+              "Save",
+            ) +
+            data.notes
+              .map(
+                (r, i) =>
+                  "<div class=item><details class=grow><summary>" +
+                  esc(r.title) +
+                  " · " +
+                  esc(r.kind) +
+                  '</summary><p style="white-space:pre-wrap">' +
+                  esc(r.body) +
+                  "</p></details>" +
+                  remove("notes", i) +
+                  "</div>",
+              )
+              .join(""),
+        ))
+  );
+}
+function reset(n) {
+  end = 0;
+  left = n;
+  render();
+}
+function toggleTimer() {
+  if (end) {
+    left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+    end = 0;
+  } else end = Date.now() + (left || 1500) * 1000;
+  render();
+}
+function submitForm(e, k) {
+  e.preventDefault();
+  let r = Object.fromEntries(new FormData(e.target)),
+    x = tests[exam];
+  if (k === "weighted") {
+    let a = [0, 1, 2];
+    $("#weighted").textContent =
+      Math.abs(a.reduce((v, i) => v + +r["w" + i], 0) - 100) < 0.0001
+        ? (a.reduce((v, i) => v + r["s" + i] * r["w" + i], 0) / 100).toFixed(
+            2,
+          ) + "%"
+        : "Weights must total 100%";
+    return;
+  }
+  if (k === "required") {
+    let n = (r.target * 100 - r.current * (100 - r.weight)) / r.weight;
+    $("#required").textContent =
+      +r.weight === 0
+        ? "Enter a positive final weight"
+        : n > 100
+          ? "Target exceeds the available points"
+          : Math.max(0, n).toFixed(2) + "% needed";
+    return;
+  }
+  if (k === "plan") {
+    if (!r.date && r.status === "Booked") {
+      alert(L("Choose an exam date", "حدد موعد الاختبار"));
+      return;
+    }
+    data.plans[x] = { ...data.plans[x], ...r };
+  } else if (k === "profile") {
+    data.name = r.name;
+    data.graduation = r.graduation;
+    $("dialog").close();
+  } else {
+    if (k === "session" || k === "scores") r.type = x;
+    if (k === "session") k = "tasks";
+    if (k === "tasks") r.done = false;
+    if (k === "grades")
+      data.grades = data.grades.filter((o) => o.kind !== r.kind);
+    data[k].push(r);
+  }
+  save();
+  render();
+}
+function backup() {
+  let a = document.createElement("a");
+  a.href = URL.createObjectURL(
+    new Blob([JSON.stringify(data)], { type: "application/json" }),
+  );
+  a.download = "F27-" + date + ".json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+async function restore(el) {
+  try {
+    let o = JSON.parse(await el.files[0].text());
+    if (
+      !["Green", "Dark", "Light", "Burgundy"].includes(o.theme) ||
+      !o.plans ||
+      !["tasks", "scores", "grades", "notes"].every(
+        (k) =>
+          Array.isArray(o[k]) &&
+          o[k].every(
+            (r) =>
+              r &&
+              typeof r === "object" &&
+              Object.values(r).every((v) =>
+                ["string", "boolean"].includes(typeof v),
+              ),
+          ),
+      ) ||
+      o.tasks.some((r) => !/^\d{4}-\d\d-\d\d$/.test(r.date)) ||
+      tests.some((t) => o.plans[t]?.date && isNaN(+dt(o.plans[t].date)))
+    )
+      throw Error();
+    if (confirm("Replace current browser data with this backup?")) {
+      data = o;
+      save();
+      location.reload();
+    }
+  } catch {
+    alert("Choose a valid F27 backup.");
+  }
+}
+function registration() {
+  let target = date <= "2027-02-08" ? "2027-02-08" : "2027-02-15",
+    n = (dt(target) - dt(date)) / 86400000;
+  return card(
+    heading(
+      "Tahsili registration",
+      n >= 0
+        ? "<span class=tag>" + (n ? n + " days" : "Today") + "</span>"
+        : "",
+    ) +
+      '<p>Makkah & Jeddah · 2027</p><div class=item><div class=grow><b>Feb 8 · Boys &nbsp; / &nbsp; Feb 15 · Girls</b><p>Opening hour unconfirmed</p></div><a href="https://sadeed.etec.gov.sa/" target="_blank" rel="noopener">Sadeed ↗</a></div>',
+  );
+}
+function yearView() {
+  let total = 0,
+    remain = 0,
+    months = "",
+    next = breaks.find((b) => b[1] >= date);
+  for (let i = 7; i <= 18; i++) {
+    let d = new Date(Date.UTC(2026, i, 1)),
+      month = d.getUTCMonth(),
+      cells = "<span></span>".repeat(d.getUTCDay()),
+      title = fmt(iso(d), { month: "long", year: "numeric" });
+    while (d.getUTCMonth() === month) {
+      let s = iso(d),
+        closed = off(s),
+        weekend = d.getUTCDay() > 4;
+      if (!closed) {
+        total++;
+        if (s > date) remain++;
+      }
+      cells +=
+        '<span class="' +
+        (closed && closed !== "Weekend" ? "vac" : weekend ? "wk" : "") +
+        (s === date ? " today" : "") +
+        '" title="' +
+        s +
+        " · " +
+        (closed || "School day") +
+        '">' +
+        d.getUTCDate() +
+        "</span>";
+      d.setUTCDate(d.getUTCDate() + 1);
+    }
+    months +=
+      "<div><b>" +
+      title +
+      "</b><div class=month>" +
+      [..."SMTWTFS"].map((x) => "<b>" + x + "</b>").join("") +
+      cells +
+      "</div></div>";
+  }
+  return card(
+    '<progress max="' +
+      total +
+      '" value="' +
+      (total - remain) +
+      '"></progress>' +
+      heading(
+        "School year · 2026–27",
+        "<span class=tag>" + remain + " school days after today</span>",
+      ) +
+      "<p>Makkah & Jeddah · Friday–Saturday weekends · Estimated from the regional calendar</p>" +
+      (next
+        ? "<div class=item><b>" +
+          next[2] +
+          "</b> " +
+          fmt(next[0]) +
+          " – " +
+          fmt(next[1]) +
+          " <span class=tag>" +
+          (next[0] <= date
+            ? "On break"
+            : (dt(next[0]) - dt(date)) / 86400000 + " days away") +
+          "</span></div>"
+        : "") +
+      "<details open><summary>Breaks & holidays</summary>" +
+      breaks
+        .map(
+          ([a, b, t]) =>
+            '<div class="row holiday"><b>' +
+            t +
+            "</b><span>" +
+            fmt(a) +
+            " – " +
+            fmt(b) +
+            "</span></div>",
+        )
+        .join("") +
+      '<div class="row holiday"><b>Summer break</b>After school on July 1</div></details><details style="margin-top:14px"><summary>View all 12 months</summary><p>Gray marks weekends. Shaded dates are school breaks or outside term. Today is outlined.</p><div class=months>' +
+      months +
+      "</div></details>",
+  );
+}
+const ar = () => data.lang === "ar",
+  L = (en, arabic) => (ar() ? arabic : en),
+  tr = (s) => (ar() && Object.hasOwn(dict, s) ? dict[s] : s);
+const plus = (s, n) => iso(new Date(+dt(s) + 86400000 * n)),
+  diff = (s) => Math.round((dt(s) - dt(date)) / 86400000);
+const finals = (s) => s >= "2027-01-03" && s <= "2027-01-06";
+const isQuiz = (e) => events.includes(e) && / · Quiz [0-9]+$/.test(e[1]);
+const quizFor = (s) => events.find((e) => e[0] === s && isQuiz(e));
+const subject = (s, n) =>
+  n === 8 && quizFor(s) ? tr(quizFor(s)[1]) : tr(name(dt(s).getUTCDay(), n));
+const period = (n) =>
+  typeof n === "number" ? L("Period ", "الحصة ") + n : tr(n);
+const external = (url, t) =>
+  `<a href="${url}" target="_blank" rel="noopener">${t}${icon("out")}</a>`;
+const view = () => external("https://my.viewclass.com/", "ViewClass"),
+  sadeed = () => external("https://sadeed.etec.gov.sa/", "Sadeed");
+let schoolTab = 0,
+  slides = [],
+  selected = "",
+  detailIndex = -1,
+  studyTab = 0;
+function change(k, v) {
+  data[k] = v;
+  save();
+  render();
+}
+function modal(html) {
+  let d = $("dialog");
+  d.innerHTML = html;
+  translate(d);
+  if (!d.open) d.showModal();
+}
+const closeBtn = () => btn("Close", "$('dialog').close()", "link");
+function go(n) {
+  if (n === 1) schoolTab = 0;
+  page = n;
+  day = undefined;
+  history.pushState(null, "", "#" + n);
+  render();
+  scrollTo(0, 0);
+}
+function route() {
+  page = [0, 1, 2, 3, 4, 5, 6, 8].includes(+location.hash.slice(1))
+    ? +location.hash.slice(1)
+    : 0;
+  day = undefined;
+  render();
+}
+window.onpopstate = route;
+function hero() {
+  let cur = bells[live],
+    next = reason ? null : bells.find((b) => b[0] > min),
+    n = cur?.[2],
+    after = !cur && !next,
+    done = nextDate >= "2027-07-02";
+  let label = cur
+    ? period(n)
+    : tr(
+        reason ||
+          (after
+            ? "Next school day"
+            : min < 435
+              ? "Before school"
+              : "Passing time"),
+      );
+  let title = cur
+    ? subject(date, n)
+    : finals(date)
+      ? tr("Final exams")
+      : done
+        ? tr("Summer break")
+        : finals(nextDate)
+          ? tr("Final exams")
+          : after
+            ? fmt(nextDate, { weekday: "long", month: "short", day: "numeric" })
+            : subject(date, next[2]);
+  let desc = cur
+    ? time(cur[0]) + " – " + time(cur[1])
+    : next
+      ? time(next[0])
+      : finals(date) || finals(nextDate)
+        ? L("Check the school exam timetable", "راجع جدول الاختبارات")
+        : done
+          ? ""
+          : tr("Assembly") + " · 7:15 AM";
+  let nextText = next
+    ? cur
+      ? subject(date, next[2])
+      : min < 435
+        ? subject(date, 1)
+        : ""
+    : done || finals(date) || finals(nextDate)
+      ? ""
+      : subject(nextDate, 1);
+  let alert = !reason && wd === 1 && min < 450 && name(wd, 1) === "Calculus";
+  return (
+    `<section class="hero ${title === tr("Calculus") ? "hell" : ""}">${landscape()}<div class="eyebrow ${cur ? "live" : ""}">${label === title ? "F27 · 12/2" : label}</div><h1>${title}</h1><p>${desc}</p>
+ ${cur || next ? `<div class="split"><b class="clock" id="clock"></b><p>${tr(cur ? "Time left" : "Starts in")}</p></div>` : ""}
+ ${cur ? `<progress aria-label="School day" max="385" value="${min - 435}"></progress>` : ""}
+ ${nextText ? `<div class="row next"><div><p>${next && cur ? "Up next" : cur ? fmt(nextDate, { weekday: "long" }) : period(1)}</p><b>${nextText}</b></div><bdi>${time(next && cur ? next[0] : 450)}</bdi></div>` : ""}</section>` +
+    (alert
+      ? card(
+          "<b>" +
+            L("7:15 AM · Assembly", "٧:١٥ ص · الطابور") +
+            "</b><p>" +
+            L(
+              "Mr. Menshawi records the names of students who miss assembly.",
+              "الأستاذ المنشاوي يسجل أسماء الغائبين عن الطابور.",
+            ) +
+            "</p>",
+        )
+      : "")
+  );
+}
+function countdowns() {
+  let pool = all
+    .filter(
+      (e) =>
+        upcoming(e) &&
+        (isQuiz(e) ||
+          e[2] === "Quiz" ||
+          e[1].includes("Tahsili") ||
+          e[1].includes("My exam") ||
+          e[1] === "Final exams" ||
+          breaks.some((b) => b[2] === e[1])),
+    )
+    .filter(
+      (e) =>
+        !e[1].includes("My exam") ||
+        tests.some(
+          (x) =>
+            e[1] === x + " · My exam" && data.plans[x]?.status === "Booked",
+        ),
+    )
+    .filter(
+      (e) =>
+        !e[1].includes("registration") ||
+        data.plans.Tahsili?.status !== "Booked",
+    );
+  if (!reason && min >= 435 && min < 633)
+    pool.push([date, "Time until break", "", 633]);
+  let th = plus(date, (4 - wd + 7) % 7);
+  if (th === date && min >= 820) th = plus(th, 7);
+  if (!off(th) && !finals(th)) pool.push([th, "Thursday dismissal", "", 820]);
+  if (/^\d{4}-\d\d-\d\d$/.test(data.graduation) && data.graduation >= date)
+    pool.push([data.graduation, "Graduation"]);
+  let seen = new Set();
+  return pool
+    .filter((e) => !(isQuiz(e) && e[0] === date && live === 9))
+    .sort((a, b) => a[0].localeCompare(b[0]) || (a[3] || 773) - (b[3] || 773))
+    .filter((e) => {
+      let k =
+        isQuiz(e) || e[2] === "Quiz"
+          ? "quiz"
+          : breaks.some((b) => b[2] === e[1])
+            ? "holiday"
+            : e[1].includes("registration")
+              ? "registration"
+              : e[1];
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    })
+    .sort(
+      (a, b) => Number(idOf(b) === data.pin) - Number(idOf(a) === data.pin),
+    );
+}
+const idOf = (e) => JSON.stringify(e.slice(0, 2));
+function carousel() {
+  if (!slides.length) return "";
+  let i = Math.max(
+    0,
+    slides.findIndex((e) => idOf(e) === selected),
+  );
+  return card(
+    heading(
+      "Countdowns",
+      slides.length > 1
+        ? `<div class=actions><button class=bare aria-label="Previous" onclick="move(-1)">${icon("left")}</button><button class=bare aria-label="Next" onclick="move(1)">${icon("right")}</button></div>`
+        : "",
+    ) +
+      `<div class=rail data-slide="${i}" onscroll="track(this)">${slides
+        .map((e, j) => {
+          let [s, t, , at] = e,
+            days = diff(s),
+            mins = (at || 773) - min,
+            pin = idOf(e) === data.pin;
+          let value =
+            days || ((at || isQuiz(e)) && mins > 0 ? mins : tr("Today"));
+          return `<div class=slide><button class=bare aria-label="${pin ? "Unpin" : "Pin"}" aria-pressed="${pin}" onclick="pinSlide(${j})">${icon("pin")}</button><div class=grow><b>${isQuiz(e) ? btn(esc(t) + icon("right"), "quizSheet(" + events.indexOf(e) + ")", "link") : esc(tr(t))}</b><p>${fmt(s, { weekday: "short", day: "numeric", month: "short" })}${at ? " · " + time(at) : ""}</p></div><div class=tile>${!days && typeof value === "number" && value >= 60 ? Math.floor(value / 60) + ":" + pad(value % 60) : value}<small>${days ? L(days === 1 ? "day" : "days", "يوم") : typeof value === "number" ? (value >= 60 ? L("hr : min", "ساعة : دقيقة") : L("min", "دقيقة")) : ""}</small></div></div>`;
+        })
+        .join(
+          "",
+        )}</div><div class=dots>${slides.map((_, j) => '<i class="' + (j === i ? "on" : "") + '"></i>').join("")}</div>`,
+  );
+}
+function track(r) {
+  let i = Math.round(Math.abs(r.scrollLeft) / r.clientWidth);
+  if (!slides[i]) return;
+  r.dataset.slide = i;
+  selected = idOf(slides[i]);
+  r.nextElementSibling
+    .querySelectorAll("i")
+    .forEach((x, j) => x.classList.toggle("on", i === j));
+}
+function move(n) {
+  let r = $(".rail");
+  r.scrollLeft =
+    (ar() ? -1 : 1) *
+    r.clientWidth *
+    ((+r.dataset.slide + n + slides.length) % slides.length);
+}
+function pinSlide(j) {
+  selected = idOf(slides[j]);
+  change("pin", data.pin === selected ? "" : selected);
+}
+function quizSheet(i) {
+  let e = events[i];
+  if (!e) return;
+  let topics = e[2].split(/ · | and (?=Unit )/),
+    checks = data.checks || {};
+  modal(
+    heading(e[1], closeBtn()) +
+      "<p>" +
+      fmt(e[0]) +
+      " · 12:53 – 1:30 PM</p>" +
+      topics
+        .map(
+          (s, j) =>
+            `<label class=item><input type=checkbox ${checks[i + "-" + j] ? "checked" : ""} onchange="(data.checks??={})['${i}-${j}']=this.checked;save()">${esc(s)}</label>`,
+        )
+        .join("") +
+      view(),
+  );
+}
+function home() {
+  slides = countdowns();
+  let list = events
+    .filter(
+      (e) =>
+        upcoming(e) &&
+        diff(e[0]) <= 14 &&
+        !(isQuiz(e) && e[0] === date && live === 9) &&
+        !slides.some((s) => idOf(s) === idOf(e)),
+    )
+    .slice(0, 2);
+  let work = data.tasks.some(
+    (t) =>
+      !t.done && (t.type !== "Quiz" || upcoming([t.date, t.title, t.type])),
+  );
+  let target = tests.filter(
+    (t) =>
+      data.plans[t]?.goal &&
+      data.plans[t].status !== "Completed" &&
+      (!data.plans[t].date || data.plans[t].date >= date),
+  );
+  let due = work
+    ? card(heading("My tasks", btn("All", "go(2)", "link")) + tasks(true))
+    : "";
+  let prep =
+    min >= 810 && target.length
+      ? card(
+          heading(L("Tonight", "الليلة")) +
+            target
+              .map((t) =>
+                btn(
+                  tr(t) + " · " + esc(data.plans[t].goal),
+                  "exam=" + tests.indexOf(t) + ";go(3)",
+                  "menu",
+                ),
+              )
+              .join(""),
+        )
+      : "";
+  return `<div class="row intro"><div><p>${fmt(date, { weekday: "long", day: "numeric", month: "long" })}</p><h1>${data.name ? L("Hi, ", "أهلا ") + esc(data.name) : L(min >= 810 ? "Your evening" : "Today", min >= 810 ? "مساء اليوم" : "اليوم")}</h1></div>${btn(icon("school") + tr("Schedule"), "go(1)")}</div><div class=grid><div>${hero()}${min >= 810 ? due + prep : ""}${carousel()}</div><div>${min < 810 ? due : ""}${list.length ? card(heading("Coming up", btn("Calendar →", "schoolTab=1;goCalendar()", "link")) + agenda(list)) : ""}<div class=actions>${btn(icon("plus") + L("Add task", "أضف مهمة"), "go(2)")}${sadeed()}</div></div></div>`;
+}
+function goCalendar() {
+  go(1);
+  schoolTab = 1;
+  render();
+}
+function schedule() {
+  let start = off(date) || min >= 820 ? nextDate : date;
+  let s = plus(start, day - dt(start).getUTCDay());
+  if (day === wd && !off(date) && min < 820) s = date;
+  return (
+    tabs(
+      days.slice(0, 5).map((x) => x.slice(0, 3)),
+      day,
+      "day",
+    ) +
+    card(
+      heading(days[day], "<span class=tag>" + fmt(s) + "</span>") +
+        (off(s) || finals(s)
+          ? empty(tr(off(s) || "Final exams"))
+          : bells
+              .map(([a, b, n], i) => {
+                let q = n === 8 && quizFor(s),
+                  now = s === date && live === i;
+                return `<div class="item ${now ? "current" : ""}"><div class=tile>${typeof n === "number" ? n : icon("clock")}</div><div class=grow><b>${subject(s, n)}</b><p>${time(a)} – ${time(b)}</p></div>${q ? btn(L("Prep", "مراجعة"), "quizSheet(" + events.indexOf(q) + ")") : now ? "<span class=tag>" + L("Now", "الآن") + "</span>" : ""}</div>`;
+              })
+              .join("")),
+    )
+  );
+}
+function school() {
+  const teachers = [
+    "سليم الحافي",
+    "أحمد المنشاوي",
+    "العجمي",
+    "عمر باحكيم",
+    "صلاح الدين محمد",
+    "وليد طلعت",
+    "محمد عبد اللطيف",
+    "مصطفى إبراهيم",
+    "سمير هنداوي",
+    "مراد الحلبي",
+    "عز الدين",
+    "محمد قرين",
+    "علي عسيري",
+  ];
+  return (
+    tabs(["Schedule", "Calendar", "Teachers"], schoolTab, "schoolTab") +
+    [
+      schedule,
+      () => "<div id=eventList>" + eventPanel() + "</div>" + yearView(),
+      () =>
+        card(
+          subjects
+            .map(
+              (s, i) =>
+                `<div class=item><div class=grow>${tr(s)}</div><b dir=rtl>${teachers[i]}</b></div>`,
+            )
+            .join(""),
+        ),
+    ][schoolTab]()
+  );
+}
+function exams() {
+  let x = tests[exam],
+    p = data.plans[x] || {},
+    scores = data.scores.filter((r) => r.type === x),
+    todo = data.tasks.filter((t) => t.type === x),
+    done = todo.filter((t) => t.done).length;
+  let topics = [
+    ["Quantitative", "Verbal"],
+    ["Math", "Physics", "Chemistry", "Biology"],
+    ["Reading", "Grammar", "Listening", "Writing"],
+  ][exam];
+  let status =
+    "<label>" +
+    tr("Registration") +
+    "<select name=status>" +
+    ["Planning", "Booked", "Completed"]
+      .map(
+        (v) =>
+          "<option " +
+          (p.status === v ? "selected" : "") +
+          ">" +
+          v +
+          "</option>",
+      )
+      .join("") +
+    "</select></label>";
+  let plan = card(
+    heading(
+      tr(x) + " · " + L("Study plan", "خطة المذاكرة"),
+      p.date ? "<span class=tag>" + fmt(p.date) + "</span>" : "",
+    ) +
+      form(
+        "plan",
+        status +
+          field("Exam date", "date", "date", p.date, "") +
+          field(
+            "Target %",
+            "target",
+            "number",
+            p.target,
+            "min=0 max=100 step=any",
+          ) +
+          field(
+            "Daily goal",
+            "goal",
+            "text",
+            p.goal,
+            'placeholder="' + L("20 questions", "٢٠ سؤال") + '"',
+          ),
+        "Save plan",
+      ) +
+      "<details><summary>" +
+      L(
+        "Split questions across study days",
+        "توزيع الأسئلة على أيام المذاكرة",
+      ) +
+      '</summary><form onsubmit="splitPlan(event)">' +
+      field(
+        L("Questions left", "الأسئلة المتبقية"),
+        "count",
+        "number",
+        "",
+        "min=1 max=100000 required",
+      ) +
+      "<div class=actions>" +
+      days
+        .map(
+          (d, i) =>
+            `<label class=actions><input type=checkbox name=days value="${i}" ${(p.days ? p.days.includes(String(i)) : i < 5) ? "checked" : ""}>${tr(d.slice(0, 3))}</label>`,
+        )
+        .join(" ") +
+      "</div><button>" +
+      L("Set daily goal", "تحديد الهدف اليومي") +
+      "</button></form></details>" +
+      "<details " +
+      (todo.length ? "open" : "") +
+      "><summary>" +
+      L("Practice sessions", "جلسات التدريب") +
+      " · " +
+      done +
+      "/" +
+      todo.length +
+      "</summary>" +
+      form(
+        "session",
+        field("Topic or practice set", "title") +
+          field("Study date", "date", "date", date),
+        "Plan session",
+      ) +
+      (todo.length ? tasks(false, x) : "") +
+      "</details>",
+  );
+  let mastery = card(
+    heading(L("Topic mastery", "إتقان المواضيع")) +
+      "<p>" +
+      L("Rate your confidence from 0 to 5.", "قيّم مستواك من ٠ إلى ٥.") +
+      "</p>" +
+      topics
+        .map(
+          (t) =>
+            `<div class=item><div class=grow><b>${tr(t)}</b><progress value="${Number(p[t]) || 0}" max=5></progress></div><select aria-label="${t}" style="width:72px" onchange="(data.plans['${x}']??={})['${t}']=this.value;save();this.parentElement.querySelector('progress').value=this.value">${[0, 1, 2, 3, 4, 5].map((n) => "<option " + (n === +p[t] ? "selected" : "") + ">" + n + "</option>").join("")}</select></div>`,
+        )
+        .join(""),
+  );
+  let attempts = card(
+    heading(
+      "Attempt history",
+      scores.length
+        ? "<span class=tag>" +
+            L("Best ", "الأفضل ") +
+            Math.max(...scores.map((r) => +r.score)) +
+            "%</span>"
+        : "",
+    ) +
+      form(
+        "scores",
+        select("Attempt", "kind", ["Practice", "Official"]) +
+          score() +
+          field("Taken", "date", "date", date),
+        "Log score",
+      ) +
+      historyRows("scores", x),
+  );
+  return (
+    tabs(tests, exam, "exam") +
+    "<div class=grid><div>" +
+    plan +
+    (exam === 1
+      ? (date <= "2027-02-15" ? registration() : "") +
+        card(
+          heading("Tahsili dates") +
+            agenda(events.filter((r) => r.join("").includes("Tahsili"))),
+        )
+      : "") +
+    sadeed() +
+    "</div><div>" +
+    mastery +
+    attempts +
+    "</div></div>"
+  );
+}
+function splitPlan(e) {
+  e.preventDefault();
+  let p = data.plans[tests[exam]],
+    f = new FormData(e.target),
+    available = f.getAll("days"),
+    n = 0;
+  if (!p?.date || diff(p.date) <= 0 || diff(p.date) > 3650)
+    return alert(
+      L("Save an upcoming exam date first.", "احفظ تاريخ الاختبار أولا"),
+    );
+  for (let i = 0; i < diff(p.date); i++)
+    if (available.includes(String((wd + i) % 7))) n++;
+  if (!n)
+    return alert(
+      L("No selected days before the exam.", "لا توجد أيام محددة قبل الاختبار"),
+    );
+  p.goal = Math.ceil(+f.get("count") / n) + L(" questions", " سؤال");
+  p.days = available;
+  save();
+  render();
+}
+function more() {
+  return (
+    card(
+      [
+        ["Grades", "chart", "go(4)"],
+        ["Study", "book", "go(5)"],
+        ["Tasks", "clock", "go(2)"],
+        ["Year progress", "school", "go(8)"],
+        ["Settings", "user", "settings()"],
+      ]
+        .map(([t, i, a]) =>
+          btn(
+            "<span class=actions>" +
+              icon(i) +
+              tr(t) +
+              "</span>" +
+              icon("right"),
+            a,
+            "menu",
+          ),
+        )
+        .join(""),
+    ) +
+    card(
+      "<details><summary>" +
+        L("What’s new in F27", "الجديد في F27") +
+        "</summary><p>" +
+        L(
+          "2.0 · A live timetable, pinned countdowns, quiz checklists and personal exam plans.",
+          "٢.٠ · جدول مباشر وعد تنازلي ومراجعة للاختبارات وخطط مذاكرة شخصية",
+        ) +
+        "</p></details><details><summary>" +
+        L("Install on iPhone", "التثبيت على آيفون") +
+        "</summary><p>" +
+        L(
+          "In Safari, open Share and choose Add to Home Screen. Open once online to save your schedule offline. Community needs internet.",
+          "من سفاري اختر مشاركة ثم إضافة إلى الشاشة الرئيسية. افتح الموقع مرة بالإنترنت لحفظ الجدول. المجتمع يحتاج إلى اتصال.",
+        ) +
+        "</p></details>",
+    )
+  );
+}
+function settings() {
+  modal(
+    heading("Settings", closeBtn()) +
+      "<div class=actions>" +
+      btn(
+        ar() ? "English" : "العربية",
+        "change('lang',ar()?'en':'ar');settings()",
+      ) +
+      '</div><h3 style="margin:16px 0 8px">' +
+      tr("Appearance") +
+      "</h3><div class=actions>" +
+      ["Light", "Dark", "Green", "Burgundy"]
+        .map((x, i) =>
+          btn(
+            '<span class=dot style="background:' +
+              ["white", "#191e25", "#126149", "#832441"][i] +
+              '"></span>' +
+              tr(x),
+            "change('theme','" + x + "');settings()",
+            data.theme === x ? "active" : "",
+          ),
+        )
+        .join("") +
+      "</div>" +
+      form(
+        "profile",
+        field("Display name", "name", "text", data.name, "maxlength=24") +
+          field(
+            L("Graduation date (optional)", "موعد التخرج (اختياري)"),
+            "graduation",
+            "date",
+            data.graduation,
+            "",
+          ),
+        "Save",
+      ) +
+      btn(
+        L("Period alerts", "تنبيهات الحصص") +
+          " · " +
+          (data.alerts ? L("On", "مفعلة") : L("Off", "متوقفة")),
+        "alerts()",
+      ) +
+      "<p>" +
+      L(
+        "Only while F27 is open on supported devices.",
+        "تعمل فقط أثناء فتح الموقع على الأجهزة المدعومة.",
+      ) +
+      "</p><hr><p>" +
+      L(
+        "Personal data stays in this browser. Export a backup before clearing data or switching devices.",
+        "بياناتك في هذا المتصفح فقط. صدّر نسخة قبل حذف البيانات أو تغيير الجهاز.",
+      ) +
+      "</p>" +
+      btn("Export backup", "backup()") +
+      "<label>" +
+      tr("Restore backup") +
+      '<input type=file accept=".json" onchange="restore(this)"></label>',
+  );
+}
+async function alerts() {
+  if (data.alerts) change("alerts", false);
+  else if (
+    "Notification" in window &&
+    (await Notification.requestPermission()) === "granted"
+  )
+    change("alerts", true);
+  else
+    alert(
+      L(
+        "Notifications unavailable or blocked.",
+        "التنبيهات غير متاحة أو محظورة.",
+      ),
+    );
+  settings();
+}
+function render(animate = true) {
+  update();
+  prior = date + min;
+  document.body.className = data.theme;
+  document.documentElement.lang = ar() ? "ar" : "en";
+  document.documentElement.dir = ar() ? "rtl" : "ltr";
+  document.querySelector("meta[name=theme-color]").content = getComputedStyle(
+    document.body,
+  ).getPropertyValue("--bg");
+  day ??= showDay;
+  $("header").innerHTML =
+    `<div class=brand onclick="go(0)">F27<span>FAKIEH · 12/2</span></div><div class=actions>${view()}<button class=bare aria-label="Settings" onclick="settings()">${icon("user")}</button></div>`;
+  $(".dock").innerHTML = dock(
+    [4, 5, 8].includes(page) ? 6 : page === 2 ? 1 : page,
+  );
+  let titles = [
+    "Home",
+    "School",
+    "Tasks",
+    "Exams",
+    "Grades",
+    "Study",
+    "More",
+    "",
+    "Year progress",
+  ];
+  $("main").innerHTML =
+    "<div" +
+    (animate ? " class=enter" : "") +
+    ">" +
+    (page
+      ? '<div class="row intro"><h1>' +
+        tr(titles[page]) +
+        "</h1>" +
+        (page === 1 ? btn("Tasks", "go(2)") : "") +
+        "</div>"
+      : "") +
+    [
+      home,
+      school,
+      () =>
+        card(
+          heading("Tasks & deadlines") +
+            form(
+              "tasks",
+              field("Task", "title") +
+                select("Category", "type", [
+                  "Homework",
+                  "Project",
+                  "Quiz",
+                  ...tests,
+                  ...subjects,
+                  "Other",
+                ]) +
+                field("Due", "date", "date", date),
+            ) +
+            tasks(),
+        ),
+      exams,
+      grades,
+      study,
+      more,
+      null,
+      yearView,
+    ][page]() +
+    "</div><footer>F27 · Fakieh 12/2 · made by abdulqader the great</footer>";
+  translate($("main"));
+  translate($(".dock"));
+  let rail = $(".rail");
+  if (rail)
+    rail.scrollLeft =
+      (ar() ? -1 : 1) * rail.clientWidth * Number(rail.dataset.slide);
+  tick();
+}
+function tick() {
+  if ($("#clock"))
+    $("#clock").textContent = duration(
+      Math.max(
+        0,
+        ((bells[live]?.[1] ?? bells.find(([a]) => a > min)?.[0] ?? min) - min) *
+          60 -
+          now.getUTCSeconds(),
+      ),
+    );
+  if (end && end <= Date.now()) {
+    end = 0;
+    left = 0;
+    if (page === 5) render();
+  }
+  if ($("#timer"))
+    $("#timer").textContent = duration(
+      end ? Math.ceil((end - Date.now()) / 1000) : left,
+    );
+}
+function refresh() {
+  const was = date;
+  update();
+  if (was !== date) {
+    selected = "";
+    day = undefined;
+  }
+  if (prior !== date + min) {
+    if (page === 1 && schoolTab === 0 && min === 820) day = showDay;
+    prior = date + min;
+    if (
+      data.alerts &&
+      bells[live]?.[0] === min &&
+      window.Notification?.permission === "granted"
+    ) {
+      const title = subject(date, bells[live][2]);
+      navigator.serviceWorker
+        ?.getRegistration()
+        .then((r) => r?.showNotification(title, { tag: "period" }))
+        .catch(() => {});
+    }
+    if (page === 0 || (page === 1 && schoolTab !== 1)) render(false);
+    else if (page === 1 && schoolTab === 1) {
+      let old = $("#eventList");
+      if (old) {
+        old.innerHTML = eventPanel();
+        translate(old);
+      }
+    }
+  }
+  tick();
+}
+words(
+  "Quantitative=كمي|Verbal=لفظي|Biology=الأحياء|Math=الرياضيات|Reading=القراءة|Grammar=القواعد|Listening=الاستماع|Writing=الكتابة|Midyear break=إجازة منتصف العام|National Day=اليوم الوطني|Autumn break=إجازة الخريف|Founding Day=يوم التأسيس|Eid al-Fitr=عيد الفطر|Eid al-Adha=عيد الأضحى|Calendar →=التقويم ←|Breaks & holidays=الإجازات|View all 12 months=عرض جميع الشهور|School year · 2026–27=السنة الدراسية ٢٠٢٦–٢٠٢٧|25 min=٢٥ دقيقة|50 min=٥٠ دقيقة|5 min break=استراحة ٥ دقائق|Enter one overall grade per subject. Each subject counts equally. Saving again replaces its grade.=أدخل درجة واحدة لكل مادة. جميع المواد بنفس الوزن. الحفظ يحدث الدرجة.|Set your university’s weights. The values below are an example.=أدخل أوزان جامعتك. القيم أدناه مثال.|موزونة · Weighted score=النسبة الموزونة",
+);
+route();
+setInterval(refresh, 1000);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) refresh();
+});
+if ("serviceWorker" in navigator)
+  navigator.serviceWorker.register("./sw.js").catch(() => {});
