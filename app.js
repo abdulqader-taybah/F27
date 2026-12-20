@@ -843,27 +843,27 @@ function pinSlide(j) {
 }
 const quizMaterials = {
   "2026-12-21": [
-    ["Worksheet 13 — Group dynamics", "nbQxRr7198", "PDF"],
-    ["Worksheet 13 — Answer key", "yVQNEV2vwp", "PDF"],
-    ["Worksheet 14 — Building sustainable agreements", "5VMvW6xE9B", "PDF"],
-    ["Worksheet 15 — Check with teacher", "1RQ7YNAB9G", "PDF · Posted as 16; printed as 15, Chapter 3"],
+    ["Worksheet 13 — Group dynamics", "https://fakih.viewclass.com/library/attachements/Yhlsave52qQ7PdjdRz4roK5AqaNXc8F0j4RwbGPR.pdf", "PDF"],
+    ["Worksheet 13 — Answer key", "https://fakih.viewclass.com/library/attachements/IOKLvyVbpHKnxyEtMXyG5dzvIVhx0wtMVkNUu3tJ.pdf", "PDF"],
+    ["Worksheet 14 — Building sustainable agreements", "https://fakih.viewclass.com/library/attachements/6yVo4TaiXC5dElxdXmDNFxmo34VVsRkTtI3SjtO5.pdf", "PDF"],
+    ["Worksheet 15 — Check with teacher", "https://fakih.viewclass.com/library/attachements/ZjeI03JbxAlE4AIkRWaQFrjSFXjtcmuAxvdqhbuv.pdf", "PDF · Posted as 16; printed as 15, Chapter 3"],
   ],
   "2026-12-22": [
-    ["History practice packet", "yVQNNnKBQp", "PDF · Practice pages 7–9 cover the quiz topics"],
+    ["History practice packet", "https://fakih.viewclass.com/library/attachements/6r0gJ1RiZSSd26HkFEmQKIpyPbeIos2oOUqGo7QE.pdf", "PDF · Practice pages 7–9 cover the quiz topics"],
   ],
   "2026-12-23": [
-    ["Worksheet 9 — Al-A'raf 28–30", "1RQ7ro2pwG", "DOCX"],
-    ["Worksheet 10 — Al-A'raf 31–33", "oewdENndQZ", "DOCX"],
-    ["Worksheet 11 — Al-A'raf 40–43", "21M5zBOv9A", "DOCX"],
-    ["Worksheet 12 — Al-A'raf 44–46", "AYMgdNXy9q", "DOCX"],
-    ["Worksheet 13 — Al-A'raf 175–179", "a3wooqrAwP", "DOCX"],
-    ["Answers — Worksheet 9", "0y9JJ1O49Y", "ViewClass preview"],
-    ["Answers — Worksheet 10", "LP9rPZboQX", "ViewClass preview"],
-    ["Answers — Worksheet 11", "LP9rPLX8QX", "ViewClass preview"],
-    ["Answers — Worksheet 12", "qgQmjLXPMY", "ViewClass preview"],
+    ["Worksheet 9 — Al-A'raf 28–30", "https://fakih.viewclass.com/library/attachements/Muwyx7KXzAaYDzxTrDk1TOJlsrch68BofSSmBbxX.docx", "DOCX"],
+    ["Worksheet 10 — Al-A'raf 31–33", "https://fakih.viewclass.com/library/attachements/dADydqRIT7W5Wnke4aMlp6S2FXn3shNPrgmxW9lZ.docx", "DOCX"],
+    ["Worksheet 11 — Al-A'raf 40–43", "https://fakih.viewclass.com/library/attachements/nb7MjTFW3txTDrNdDwYES0WSPiMjtggoS0bU24OA.docx", "DOCX"],
+    ["Worksheet 12 — Al-A'raf 44–46", "https://fakih.viewclass.com/library/attachements/5Ni3CLPB2PPvfRj0GRLPNTWhG2zpM26w2wxcFnhk.docx", "DOCX"],
+    ["Worksheet 13 — Al-A'raf 175–179", "https://fakih.viewclass.com/library/attachements/FQlDcSU1n6qFnu7Im6YAN31jnw3qZqPog7nmdvce.docx", "DOCX"],
+    ["Answers — Worksheet 9", "https://drive.google.com/viewer?embedded=true&url=https%3A%2F%2Ffakih.viewclass.com%2Flibrary%2Fattachements%2FMvFih81EpUBSqxRAocsfly7X64qUTe8IsmcBCVg8.docx", "Document preview"],
+    ["Answers — Worksheet 10", "https://drive.google.com/viewer?embedded=true&url=https%3A%2F%2Ffakih.viewclass.com%2Flibrary%2Fattachements%2FTtjycx4TYGSwekNID4BQ6ay27brgoWDqauWhvmPP.docx", "Document preview"],
+    ["Answers — Worksheet 11", "https://drive.google.com/viewer?embedded=true&url=https%3A%2F%2Ffakih.viewclass.com%2Flibrary%2Fattachements%2FoyGj7D6Uqd9hs7KBmmu0jFAI0KvOHBKhNZvvlGzU.docx", "Document preview"],
+    ["Answers — Worksheet 12", "https://drive.google.com/viewer?embedded=true&url=https%3A%2F%2Ffakih.viewclass.com%2Flibrary%2Fattachements%2Flh6JeDVzQx1e0PuyZBFuaF6mZwzjEL8JeUz3pvYT.docx", "Document preview"],
   ],
   "2026-12-24": [
-    ["French · Quiz 3 Revision", "yVQNEagBwp", "PDF · 5 pages"],
+    ["French · Quiz 3 Revision", "https://fakih.viewclass.com/library/attachements/2l7sxo67SIDO6nz1kYZH1VVM2Ym3c8Ocqd6BCXtX.pdf", "PDF · 5 pages"],
   ],
 };
 function materialSheet(i) {
@@ -872,12 +872,12 @@ function materialSheet(i) {
   modal(
     heading(L("Study materials", "مواد المذاكرة"), closeBtn()) +
     "<p>" + esc(tr(e[1])) + "</p>" +
-    files.map(([name, id, kind]) =>
+    files.map(([name, url, kind]) =>
       '<div class="item"><div class="tile">' + icon("book") +
       '</div><div class="grow"><b>' + esc(name) + '</b><p>' + esc(kind) +
-      '</p></div>' + external("https://my.viewclass.com/library/attachment/" + id + "/view", L("Open", "فتح")) + '</div>'
+      '</p></div>' + external(esc(url), kind.startsWith("PDF") ? L("Open PDF", "فتح PDF") : kind === "DOCX" ? L("Download", "تنزيل") : L("Preview", "معاينة")) + '</div>'
     ).join("") +
-    "<p>" + L("Original teacher files on ViewClass. Your school login may be required.", "ملفات المعلم الأصلية على فيوكلاس. قد تحتاج إلى تسجيل الدخول.") + "</p>" +
+    "<p>" + L("Open the original PDF or download the Word document. Preview-only answers open in a document viewer.", "افتح ملف PDF أو نزّل ملف Word. تعرض الإجابات المخصصة للمعاينة في عارض المستندات.") + "</p>" +
     btn(L("Back to checklist", "العودة إلى القائمة"), "quizSheet(" + i + ")")
   );
 }
