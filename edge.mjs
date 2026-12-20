@@ -20,6 +20,7 @@ export default async function handler(req,res){
  try{
  if(req.method==='GET'){
   check(req.trustedCleanup)
+  await run(members().delete().eq('role','student').eq('active',false).not('session_hash','is',null).lte('valid_until',date(0)))
   const expired=await run(files().select('*').lte('expires',date(0)))
   const result=await Promise.allSettled(expired.map(erase))
   if(result.some(x=>x.status==='rejected'))throw Error()
@@ -30,34 +31,62 @@ export default async function handler(req,res){
  check(channels.includes(c))
  const cookie=v=>res.setHeader('Set-Cookie','__Host-f27='+v+'; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age='+(v?2592000:0))
  if(a==='ownerLogin'){
+  check(clean(b.username,32).toLowerCase()==='aqdr09','Invalid owner username or code')
   const token=secret()
-  const rows=await run(members().update({invite:null,session_hash:hash(token),valid_until:date(12*3600000)}).eq('role','owner').eq('invite',hash(clean(b.code,64))).gt('valid_until',date(0)).select('id'))
+  const rows=await run(members().update({name:'aqdr09',invite:null,session_hash:hash(token),valid_until:date(12*3600000)}).eq('role','owner').eq('invite',hash(clean(b.code,64))).gt('valid_until',date(0)).select('id'))
   check(rows.length===1,'Invalid or expired owner code')
   cookie(token);return send()
  }
  if(a==='join'){
   const key=clean(b.code,140),token=secret(),name=clean(b.name,32)
+  if(key==='2027'){
+   check(/^[\p{L}\p{M}][\p{L}\p{M} '\u2019-]{0,31}$/u.test(name)&&!['owner','admin','moderator','aqdr09'].includes(name.toLowerCase()),'Enter a first name')
+   const prior=req.cookies?.['__Host-f27']
+   if(prior){
+    const existing=await run(members().select('id').eq('session_hash',hash(prior)).gt('valid_until',date(0)).maybeSingle())
+    if(existing)return send()
+   }
+   const queue=await run(members().select('id').eq('active',false).not('session_hash','is',null).gt('valid_until',date(0)).limit(50))
+   check(queue.length<50,'Approval queue full. Ask the owner to review requests.')
+   await run(members().insert({name,role:'student',active:false,session_hash:hash(token),valid_until:date(2*day)}))
+   cookie(token);return send()
+  }
   const result=await run(members().update({name,invite:null,session_hash:hash(token),valid_until:date(30*day)}).neq('role','owner').eq('invite',hash(key)).eq('active',true).gt('valid_until',date(0)).select('id'))
   check(result.length===1,'Code invalid, expired or already used. Ask for a new one.')
   cookie(token);return send()
  }
  const token=req.cookies?.['__Host-f27']
- const me=await run(members().select('id,name,role').eq('session_hash',hash(token||'')).eq('active',true).gt('valid_until',date(0)).maybeSingle())
+ const me=await run(members().select('id,name,role,active').eq('session_hash',hash(token||'')).gt('valid_until',date(0)).maybeSingle())
  if(!me)return res.status(401).json({error:'Invitation required'})
+ if(!me.active){
+  check(me.role==='student')
+  if(a==='read')return send({pending:true,reference:me.id.slice(0,8)})
+  if(a==='cancelRequest'){
+   await run(members().delete().eq('id',me.id).eq('active',false).eq('role','student'))
+   cookie('');return send()
+  }
+  check(false,'Waiting for approval')
+ }
  const owner=me.role==='owner',mod=owner||me.role==='moderator'
  if(a==='leave'){await run(members().update({session_hash:null}).eq('id',me.id));cookie('');return send()}
+ if(['acceptRequest','rejectRequest'].includes(a)){
+  check(owner)
+  const op=a==='acceptRequest'?members().update({active:true,valid_until:date(30*day)}):members().delete()
+  await run(op.eq('id',id).eq('role','student').eq('active',false).not('session_hash','is',null).gt('valid_until',date(0)).select('id').single())
+  return send()
+ }
  if(a==='invite'){
   check(owner);const code=secret().slice(0,24),row={invite:hash(code),valid_until:date(2*day),session_hash:null,active:true}
-  if(id)await run(members().update(row).eq('id',id).neq('role','owner').select('id').single())
+  if(id)await run(members().update(row).eq('id',id).eq('active',true).neq('role','owner').select('id').single())
   else await run(members().insert(row))
   return send({code})
  }
  if(['student','moderator','removeMember'].includes(a)){
-  check(owner);await run(members().update(a==='removeMember'?{active:false,session_hash:null,invite:null}:{role:a}).eq('id',id).neq('role','owner'));return send()
+  check(owner);await run(members().update(a==='removeMember'?{active:false,session_hash:null,invite:null}:{role:a}).eq('id',id).eq('active',true).neq('role','owner'));return send()
  }
  if(a==='read'){
   const query=posts().select('*').eq('channel',c).order('pinned',{ascending:false}).order('created_at',{ascending:false}).limit(100)
-  const [people,feed,assets,reports]=await Promise.all([run(members().select('id,name,role,active')),run(query),run(files().select('*').neq('state','deleting')),mod?run(table('reports').select('*')):[]])
+  const [people,feed,assets,reports]=await Promise.all([run(members().select('id,name,role,active').eq('active',true)),run(query),run(files().select('*').neq('state','deleting')),mod?run(table('reports').select('*')):[]])
   for(const report of reports){
    const item=await run(posts().select('channel,body').eq('id',report.item).maybeSingle())||assets.find(x=>x.id===report.item)
    report.summary=item?item.channel+' · '+(item.body||item.title):'Removed'
@@ -65,7 +94,8 @@ export default async function handler(req,res){
   }
   const polls=feed.filter(x=>x.options).map(x=>x.id)
   const votes=polls.length?await run(table('votes').select('*').in('poll',polls)):[]
-  return send({me,channels,people:people.filter(p=>owner||p.name),feed,votes,reports,used:assets.reduce((n,x)=>n+x.bytes,0),files:assets.filter(x=>x.expires>date(0)&&(mod||x.author===me.id||x.state==='approved')).map(({path,...x})=>x)})
+  const requests=owner?await run(members().select('id,name').eq('active',false).eq('role','student').not('session_hash','is',null).gt('valid_until',date(0)).limit(50)):[]
+  return send({requests,me,channels,people:people.filter(p=>owner||p.name),feed,votes,reports,used:assets.reduce((n,x)=>n+x.bytes,0),files:assets.filter(x=>x.expires>date(0)&&(mod||x.author===me.id||x.state==='approved')).map(({path,...x})=>x)})
  }
  if(a==='post'){
   check(c!=='Announcements'||mod)
