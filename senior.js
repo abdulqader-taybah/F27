@@ -15,8 +15,6 @@ const SENIORS = [
  ["Jameel Siraj Alddin","sirajalddin"],
  ["Othman Fallatah","fallatah"],
  ["Saeed Saifuddin","saifuddin"],
- ["Waheed Qutub","qutub"],
- ["Youssef Qashou","qashou"]
 ];
 const seniorCap = () => '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 10 10-5 10 5-10 5-10-5Z"/><path d="M6 12v5c3 3 9 3 12 0v-5m4-2v6"/></svg>';
 const seniorDialog = () => document.getElementById("seniorDialog");
