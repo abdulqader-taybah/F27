@@ -321,6 +321,7 @@ function update() {
     live >= 0 ? wd : nextDate >= "2027-07-02" ? 0 : dt(nextDate).getUTCDay();
   all = [
     ...events,
+    ...personalFinals().map(([i,d])=>[d,tr(subjects[i])+L(" · Final"," · نهائي"),"Final"]),
     ...tests.flatMap((x) =>
       data.plans[x]?.date && data.plans[x].status !== "Completed"
         ? [[data.plans[x].date, x + " · My exam"]]
@@ -472,12 +473,12 @@ function historyRows(k, type) {
     .map((r, i) =>
       !type || type === r.type
         ? "<div class=item><div class=grow><b>" +
-          esc(r.kind) +
+          esc(tr(r.kind)) +
           "</b><p>" +
-          esc(r.date || r.title) +
+          esc(r.date || r.title) + (k==="scores"?scoreBreakdown(r):"") +
           "</p></div><b>" +
-          esc(r.score) +
-          "%</b>" +
+          (r.score===""?"":esc(r.score)+"%") +
+          "</b>" +
           remove(k, i) +
           "</div>"
         : "",
@@ -719,45 +720,6 @@ function grades() {
     )
   );
 }
-function study() {
-  return (
-    tabs(["Focus timer", "Notes & flashcards"], studyTab, "studyTab") +
-    (studyTab === 0
-      ? card(
-          heading("Focus timer") +
-            "<h1 id=timer></h1><div class=actions>" +
-            btn(end ? "Pause" : "Start", "toggleTimer()", "primary") +
-            btn("25 min", "reset(1500)") +
-            btn("5 min break", "reset(300)") +
-            btn("50 min", "reset(3000)") +
-            "</div>",
-        )
-      : card(
-          heading("Notes & flashcards") +
-            form(
-              "notes",
-              field("Question or title", "title") +
-                select("Subject", "kind", [...tests, ...subjects]) +
-                "<label>Answer or notes<textarea name=body required></textarea></label>",
-              "Save",
-            ) +
-            data.notes
-              .map(
-                (r, i) =>
-                  "<div class=item><details class=grow><summary>" +
-                  esc(r.title) +
-                  " · " +
-                  esc(r.kind) +
-                  '</summary><p style="white-space:pre-wrap">' +
-                  esc(r.body) +
-                  "</p></details>" +
-                  remove("notes", i) +
-                  "</div>",
-              )
-              .join(""),
-        ))
-  );
-}
 function reset(n) {
   end = 0;
   left = n;
@@ -774,6 +736,7 @@ function submitForm(e, k) {
   e.preventDefault();
   let r = Object.fromEntries(new FormData(e.target)),
     x = tests[exam];
+  if(k==="scores"&&r.score===""&&!sectionNames.some(t=>r[t]))return alert(L("Enter a score first.","أدخل درجة أولا."));
   if (k === "weighted") {
     const p=weightedPreset(), state=rememberWeighted(e.target);
     const result=weightedTotal([0,1,2,3].map(i=>r["s"+i]),p[0]==="custom"?[0,1,2,3].map(i=>r["w"+i]):p[3]);
@@ -1072,7 +1035,7 @@ function countdowns() {
           e[2] === "Quiz" ||
           e[1].includes("Tahsili") ||
           e[1].includes("My exam") ||
-          e[1] === "Final exams" ||
+          e[1] === "Final exams" || e[2] === "Final" ||
           breaks.some((b) => b[2] === e[1])),
     )
     .filter(
@@ -1170,7 +1133,7 @@ const quizMaterials = {
     ["Business revision worksheet — solved", "business-solved.html", "PDF · 6 pages · Only required material"],
   ],
   "2026-12-22": [
-    ["History textbook revision notes · Credits to Qusay","history-revision.html","Study notes · pp. 28–34"],
+    ["History textbook · pp. 28–34 · Credits to Qusay","history-revision.html","Page guide & summary"],
     ["History practice packet", "https://fakih.viewclass.com/library/attachements/6r0gJ1RiZSSd26HkFEmQKIpyPbeIos2oOUqGo7QE.pdf", "PDF · Practice pages 7–9 cover the quiz topics"],
   ],
   "2026-12-23": [
@@ -1196,7 +1159,7 @@ function materialSheet(i) {
     "<p>" + esc(tr(e[1])) + "</p>" +
     files.map(([name, url, kind]) =>
       '<div class="item"><div class="tile">' + icon("book") +
-      '</div><div class="grow"><b>' + esc(name) + '</b><p>' + esc(kind) +
+      '</div><div class="grow"><b>' + esc(tr(name)) + '</b><p>' + esc(tr(kind)) +
       '</p></div>' + external(esc(url), kind.startsWith("PDF") ? L("Open PDF", "فتح PDF") : kind === "DOCX" ? L("Download", "تنزيل") : L("Preview", "معاينة")) + '</div>'
     ).join("") +
     "<p>" + L("Open the original PDF or download the Word document. Preview-only answers open in a document viewer.", "افتح ملف PDF أو نزّل ملف Word. تعرض الإجابات المخصصة للمعاينة في عارض المستندات.") + "</p>" +
@@ -1421,7 +1384,7 @@ function exams() {
       "</details>",
   );
   let mastery = card(
-    heading(L("Topic mastery", "إتقان المواضيع")) +
+    '<details><summary>'+L("Self-assessment","تقييم ذاتي")+'</summary>' +
       "<p>" +
       L("Rate your confidence from 0 to 5.", "قيّم مستواك من ٠ إلى ٥.") +
       "</p>" +
@@ -1430,29 +1393,29 @@ function exams() {
           (t) =>
             `<div class=item><div class=grow><b>${tr(t)}</b><progress value="${Number(p[t]) || 0}" max=5></progress></div><select aria-label="${t}" style="width:72px" onchange="(data.plans['${x}']??={})['${t}']=this.value;save();this.parentElement.querySelector('progress').value=this.value">${[0, 1, 2, 3, 4, 5].map((n) => "<option " + (n === +p[t] ? "selected" : "") + ">" + n + "</option>").join("")}</select></div>`,
         )
-        .join(""),
+        .join("")+"</details>",
   );
   let attempts = card(
     heading(
       "Attempt history",
-      scores.length
+      scores.some(s=>s.score!=="")
         ? "<span class=tag>" +
             L("Best ", "الأفضل ") +
             Math.max(...scores.map((r) => +r.score)) +
             "%</span>"
         : "",
     ) +
-      form(
+      '<details '+(!scores.length?"open":"")+'><summary>'+tr("Log score")+'</summary>'+form(
         "scores",
         select("Attempt", "kind", ["Practice", "Official"]) +
-          score() +
+          field(L("Overall % (optional)","الدرجة الكلية ٪ (اختياري)"),"score","number","","min=0 max=100 step=any") + scoreFields(topics) +
           field("Taken", "date", "date", date),
         "Log score",
       ) +
-      historyRows("scores", x),
+      "</details>"+historyRows("scores", x),
   );
   return (
-    card(heading(L("School exams","اختبارات المدرسة"),btn(L("Practice & finals","التدريب والنهائي"),"academicGo()","primary"))) + tabs(tests, exam, "exam") +
+    '<div class="v3links">'+btn(icon("book")+L("Practice & finals","التدريب والنهائي"),"academicGo()","primary")+btn(icon("chart")+L("Smart Study","مذاكرة ذكية"),"studyTab=0;go(5)")+"</div>" + tabs(tests, exam, "exam") +
     "<div class=grid><div>" +
     plan +
     (exam === 1
@@ -1464,8 +1427,7 @@ function exams() {
       : "") +
     sadeed() +
     "</div><div>" +
-    mastery +
-    attempts +
+    sectionTrends(topics,scores) + attempts + mastery +
     "</div></div>"
   );
 }
@@ -1519,8 +1481,8 @@ function more() {
         L("What’s new in F27", "الجديد في F27") +
         "</summary><p>" +
         L(
-          "2.1 · Original practice questions, a mistake book, confirmed finals coverage and downloadable widgets.",
-          "٢.١ · تدريبات ودفتر أخطاء ودروس النهائي وويدجت للتنزيل",
+          "v3.0 · Smart Study, topic progress and finals countdowns. Plus the Senior Board, new themes, widgets, reminders and offline access.",
+          "٣.٠ · مذاكرة ذكية وتقدم المواضيع وعد تنازلي للنهائيات، مع لوحة التخرج وثيمات وويدجت وتنبيهات ودعم أوسع دون إنترنت.",
         ) +
         "</p></details><details><summary>" +
         L("Install on iPhone", "التثبيت على آيفون") +
@@ -1565,8 +1527,8 @@ function settings() {
           ),
         "Save",
       ) +
-      reminderPanel() +
-      widgetSettings() +
+      '<details class="bank-detail" id="notificationSection"><summary>'+L('Notifications','الإشعارات')+'</summary>'+reminderPanel()+'</details>'+
+      '<details class="bank-detail"><summary>'+L('Download widgets','تنزيل الويدجت')+'</summary>'+widgetSettings()+'</details>'+
       "<hr><p>" +
       L(
         "Personal data stays in this browser. Export a backup before clearing data or switching devices.",
@@ -1643,7 +1605,7 @@ async function enableReminders(){
     settings.synced=Date.now();settings.fingerprint=reminderFingerprint();
     localStorage.setItem(reminderKey,JSON.stringify(settings));
     data.alerts=false;save();
-    window.f27PushBusy=false;window.settings();
+    window.f27PushBusy=false;window.settings();$("#notificationSection").open=true;
     pushStatus(settings.prefs.announcements&&!result.community?L("Saved. Sign into the approved Community and reopen F27 for class announcements.","تم الحفظ. سجل الدخول إلى المجتمع المعتمد ثم أعد فتح F27 للإعلانات."):L("Saved. Notifications can arrive on your Lock Screen.","تم الحفظ. ستصل الإشعارات إلى شاشة القفل."));
   }catch(e){pushStatus(e.message)}finally{window.f27PushBusy=false}
 }
@@ -1653,7 +1615,7 @@ async function disableReminders(){
   try{
     const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
     if(sub){await reminderRequest("disable",settings,sub);await sub.unsubscribe()}
-    localStorage.removeItem(reminderKey);data.alerts=false;save();window.settings();
+    localStorage.removeItem(reminderKey);data.alerts=false;save();window.settings();$("#notificationSection").open=true;
     pushStatus(L("Notifications disabled.","تم إيقاف الإشعارات."));
   }catch(e){pushStatus(e.message)}finally{window.f27PushBusy=false}
 }
@@ -1793,6 +1755,7 @@ function refresh() {
 words(
   "Quantitative=كمي|Verbal=لفظي|Biology=الأحياء|Math=الرياضيات|Reading=القراءة|Grammar=القواعد|Listening=الاستماع|Writing=الكتابة|Midyear break=إجازة منتصف العام|National Day=اليوم الوطني|Autumn break=إجازة الخريف|Founding Day=يوم التأسيس|Eid al-Fitr=عيد الفطر|Eid al-Adha=عيد الأضحى|Calendar →=التقويم ←|Breaks & holidays=الإجازات|View all 12 months=عرض جميع الشهور|School year · 2026–27=السنة الدراسية ٢٠٢٦–٢٠٢٧|25 min=٢٥ دقيقة|50 min=٥٠ دقيقة|5 min break=استراحة ٥ دقائق|Enter one overall grade per subject. Each subject counts equally. Saving again replaces its grade.=أدخل درجة واحدة لكل مادة. جميع المواد بنفس الوزن. الحفظ يحدث الدرجة.|Set your university’s weights. The values below are an example.=أدخل أوزان جامعتك. القيم أدناه مثال.|موزونة · Weighted score=النسبة الموزونة",
 );
+words("History textbook · pp. 28–34 · Credits to Qusay=كتاب التاريخ · ص ٢٨–٣٤ · شكرًا لقصي|Page guide & summary=دليل الصفحات والملخص|History practice packet=تدريبات التاريخ|French · Quiz 3 Revision=مراجعة الاختبار الثالث للفرنسية|Tahsili dates=مواعيد التحصيلي|Attempt history=سجل المحاولات|Log score=سجّل الدرجة|Taken=التاريخ|Practice=تدريب|Official=رسمي|Exam date=تاريخ الاختبار|Daily goal=الهدف اليومي|Target %=الدرجة المستهدفة ٪|Registration=التسجيل|Planning=تخطيط|Booked=محجوز|Completed=مكتمل|Grade=درجة|Save plan=حفظ الخطة|New note=ملاحظة جديدة|School revision=مراجعة المدرسة|Final exams=الاختبارات النهائية|Year progress=تقدم السنة|Close=إغلاق|Calculus=التفاضل والتكامل|History · Quiz 3=التاريخ · الاختبار الثالث|Tafsir · Quiz 3=التفسير · الاختبار الثالث|French · Quiz 3=الفرنسي · الاختبار الثالث|Tahsili registration=التسجيل في التحصيلي|Save=حفظ|Score %=الدرجة ٪|Attempt=المحاولة|Subject=المادة|Settings=الإعدادات|Export backup=تصدير نسخة احتياطية|Display name=اسم العرض|Restore backup=استعادة نسخة احتياطية|Delete=حذف|Today=اليوم");
 route();
 setInterval(refresh, 1000);
 document.addEventListener("visibilitychange", () => {
