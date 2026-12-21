@@ -343,6 +343,205 @@ function historyRows(k, type) {
     .reverse()
     .join("");
 }
+const weightedPresets = [
+  [
+    "custom",
+    "Custom weights",
+    "أوزان مخصصة",
+    [
+      30,
+      30,
+      40,
+      0
+    ],
+    "",
+    ""
+  ],
+  [
+    "kau",
+    "KAU · Bachelor’s (1447 guide)",
+    "جامعة الملك عبدالعزيز · البكالوريوس (دليل ١٤٤٧)",
+    [
+      30,
+      30,
+      40,
+      0
+    ],
+    "https://www.kau.edu.sa/web/static?path=uploads%2F2025%2FOct%2Fmediacenter%2F%D8%A3%D8%AF%D9%84%D8%A9_%D8%A7%D9%84%D9%82%D8%A8%D9%88%D9%84%2FV1zqGjIKeE3AaN0v.pdf#page=10",
+    ""
+  ],
+  [
+    "kfupm-primary",
+    "KFUPM · Primary (2027)",
+    "جامعة الملك فهد · الأساسي (٢٠٢٧)",
+    [
+      0,
+      50,
+      50,
+      0
+    ],
+    "https://apply.kfupm.edu.sa/early-admissions/",
+    "kfupm"
+  ],
+  [
+    "kfupm-vacancies",
+    "KFUPM · Vacancies (2027)",
+    "جامعة الملك فهد · الشواغر (٢٠٢٧)",
+    [
+      10,
+      50,
+      40,
+      0
+    ],
+    "https://apply.kfupm.edu.sa/undergraduate-regular-admissions/",
+    "kfupm"
+  ],
+  [
+    "uqu",
+    "Umm Al-Qura (UQU)",
+    "جامعة أم القرى",
+    [
+      40,
+      30,
+      30,
+      0
+    ],
+    "https://uqu.edu.sa/dar/382",
+    ""
+  ],
+  [
+    "uj",
+    "University of Jeddah (1448)",
+    "جامعة جدة (١٤٤٨)",
+    [
+      30,
+      40,
+      30,
+      0
+    ],
+    "https://www.uj.edu.sa/ar/برامج-البكالوريوس",
+    ""
+  ],
+  [
+    "ksu",
+    "KSU · Applied Engineering",
+    "جامعة الملك سعود · الهندسة التطبيقية",
+    [
+      30,
+      30,
+      40,
+      0
+    ],
+    "https://appliedengineering.ksu.edu.sa/ar/node/3018",
+    ""
+  ],
+  [
+    "iau",
+    "Imam Abdulrahman Bin Faisal (IAU)",
+    "جامعة الإمام عبدالرحمن بن فيصل",
+    [
+      30,
+      30,
+      40,
+      0
+    ],
+    "https://admitportal.iau.edu.sa/web/Calc/",
+    ""
+  ],
+  [
+    "taibah",
+    "Taibah University",
+    "جامعة طيبة",
+    [
+      30,
+      30,
+      40,
+      0
+    ],
+    "https://www.taibahu.edu.sa/admission-and-study/admission/diploma-undergraduate-admissions",
+    ""
+  ],
+  [
+    "kku-stem",
+    "King Khalid · Engineering / Health / Computing (1448)",
+    "جامعة الملك خالد · الهندسة والصحة والحاسب (١٤٤٨)",
+    [
+      30,
+      30,
+      35,
+      5
+    ],
+    "https://www.dar.kku.edu.sa/ar/node/1296",
+    ""
+  ],
+  [
+    "kku-languages",
+    "King Khalid · Languages (1448)",
+    "جامعة الملك خالد · اللغات (١٤٤٨)",
+    [
+      30,
+      30,
+      25,
+      15
+    ],
+    "https://www.dar.kku.edu.sa/ar/node/1296",
+    ""
+  ],
+  [
+    "kku-other",
+    "King Khalid · Other colleges (1448)",
+    "جامعة الملك خالد · باقي الكليات (١٤٤٨)",
+    [
+      30,
+      30,
+      40,
+      0
+    ],
+    "https://www.dar.kku.edu.sa/ar/node/1296",
+    ""
+  ]
+];
+const weightedPreset = () => weightedPresets.find(p=>p[0]===data.weightedCalc?.preset)||weightedPresets[0];
+function weightedState(){
+ const saved=data.weightedCalc||{};
+ const p=weightedPreset();
+ return {preset:p[0],scores:Array.from({length:4},(_,i)=>typeof saved.scores?.[i]==="string"?saved.scores[i]:""),kfupmScore:typeof saved.kfupmScore==="string"?saved.kfupmScore:"",custom:Array.from({length:4},(_,i)=>typeof saved.custom?.[i]==="string"&&saved.custom[i]!==""&&Number.isFinite(+saved.custom[i])&&+saved.custom[i]>=0&&+saved.custom[i]<=100?saved.custom[i]:String(weightedPresets[0][3][i]))};
+}
+function rememberWeighted(f){
+ const state=weightedState(), p=weightedPreset();
+ for(let i=0;i<4;i++){
+  const v=f.elements["s"+i].value;
+  if(i===2&&p[0]==="kfupm-primary")state.kfupmScore=v;
+  else state.scores[i]=v;
+  if(p[0]==="custom")state.custom[i]=f.elements["w"+i].value;
+ }
+ return state;
+}
+function chooseWeighted(f){
+ const next=f.elements.preset.value;
+ const state=rememberWeighted(f);
+ state.preset=weightedPresets.some(p=>p[0]===next)?next:"custom";
+ data.weightedCalc=state;save();render(false);
+}
+function weightedTotal(scores,weights){
+ if(weights.some(w=>w===""||!Number.isFinite(+w)||+w<0||+w>100)||Math.abs(weights.reduce((a,w)=>a+Number(w),0)-100)>0.0001)return {error:"weights"};
+ if(scores.some((v,i)=>+weights[i]>0&&(v===""||!Number.isFinite(+v)||+v<0||+v>100)))return {error:"scores"};
+ return {total:scores.reduce((a,v,i)=>a+(+weights[i]===0?0:Number(v)*Number(weights[i])/100),0)};
+}
+function weightedPanel(avg,hasGrades){
+ const state=weightedState(), p=weightedPreset(), custom=p[0]==="custom", weights=custom?state.custom:p[3];
+ const scores=state.scores.slice();
+ if(!data.weightedCalc&&hasGrades)scores[0]=avg.toFixed(2);
+ if(p[0]==="kfupm-primary")scores[2]=state.kfupmScore;
+ const labels=[L("High school GPA","الثانوية"),"Qudrat",p[0]==="kfupm-primary"?L("KFUPM achievement test","تحصيلي جامعة الملك فهد"):"Tahsili","STEP"];
+ const rows=labels.map((x,i)=>'<div class="row" style="gap:10px;align-items:end"><div style="flex:2;min-width:0">'+
+ field(tr(x),"s"+i,"number",scores[i],"min=0 max=100 step=any inputmode=decimal")+
+ '</div><div style="flex:1;min-width:0">'+field(L("Weight %","الوزن %"),"w"+i,"number",weights[i],"min=0 max=100 step=any "+(custom?"required":"readonly"))+'</div></div>').join("");
+ const note=p[5]==="kfupm"?'<p>'+L("STEP 65 or an accepted equivalent is a separate requirement, not part of the weighted score.","درجة STEP 65 أو ما يعادلها شرط مستقل ولا تدخل في الموزونة.")+'</p>':"";
+ return heading("موزونة · Weighted score")+ '<p>'+L("Use your official cumulative high-school GPA. Presets reflect the linked published criteria; requirements may change.","استخدم المعدل التراكمي الرسمي للثانوية. الأوزان حسب المعايير المنشورة وقد تتغير.")+'</p>'+
+ form("weighted",'<label>'+L("University / track","الجامعة / المسار")+'<select name=preset onchange="chooseWeighted(this.form)">'+weightedPresets.map(q=>'<option value="'+q[0]+'" '+(q[0]===p[0]?"selected":"")+'>'+esc(L(q[1],q[2]))+'</option>').join("")+'</select></label>'+rows,"Calculate")+
+ '<b id=weighted role=status></b>'+note+(p[4]?'<p><a href="'+esc(p[4])+'" target="_blank" rel="noopener">'+L("Official admission criteria","معايير القبول الرسمية")+' ↗</a></p>':"");
+}
 function grades() {
   let g = data.grades,
     avg = g.reduce((s, r) => s + +r.score, 0) / (g.length || 1);
@@ -363,24 +562,7 @@ function grades() {
         historyRows("grades"),
     ) +
     card(
-      heading("موزونة · Weighted score") +
-        empty(
-          "Set your university’s weights. The values below are an example.",
-        ) +
-        form(
-          "weighted",
-          ["School", "Qudrat", "Tahsili"]
-            .map(
-              (x, i) =>
-                "<div class=grow>" +
-                score(x, "s" + i, i === 0 && g.length ? avg.toFixed(2) : "") +
-                score("Weight %", "w" + i, [30, 30, 40][i]) +
-                "</div>",
-            )
-            .join(""),
-          "Calculate",
-        ) +
-        "<b id=weighted></b>",
+      weightedPanel(avg,g.length > 0),
     ) +
     card(
       heading("Required final score") +
@@ -451,13 +633,11 @@ function submitForm(e, k) {
   let r = Object.fromEntries(new FormData(e.target)),
     x = tests[exam];
   if (k === "weighted") {
-    let a = [0, 1, 2];
-    $("#weighted").textContent =
-      Math.abs(a.reduce((v, i) => v + +r["w" + i], 0) - 100) < 0.0001
-        ? (a.reduce((v, i) => v + r["s" + i] * r["w" + i], 0) / 100).toFixed(
-            2,
-          ) + "%"
-        : "Weights must total 100%";
+    const p=weightedPreset(), state=rememberWeighted(e.target);
+    const result=weightedTotal([0,1,2,3].map(i=>r["s"+i]),p[0]==="custom"?[0,1,2,3].map(i=>r["w"+i]):p[3]);
+    data.weightedCalc=state;save();
+    $("#weighted").textContent=result.error==="weights"?L("Weights must total 100%.","يجب أن يكون مجموع الأوزان ١٠٠٪."):result.error==="scores"?L("Enter a valid score for every non-zero weight.","أدخل الدرجات لكل وزن أكبر من صفر."):result.total.toFixed(2)+"%";
+    if(p[5]==="kfupm"&&r.s3!==""&&!result.error)$("#weighted").textContent+=" · "+(+r.s3>=65?L("STEP requirement met","تم تحقيق شرط STEP"):L("STEP below 65; an accepted alternative may qualify","STEP أقل من ٦٥؛ قد يكفي اختبار بديل معتمد"));
     return;
   }
   if (k === "required") {
