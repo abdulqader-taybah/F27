@@ -102,6 +102,148 @@ const $ = (s) => document.querySelector(s),
     ["2027-07-01", "Last school day", "Summer break after dismissal"],
     ...breaks.map(([a, b, c]) => [a, c, "Through " + b]),
   ];
+const F27_THEMES = [
+  {
+    "name": "Light",
+    "ar": "فاتح",
+    "dark": false,
+    "bg": "#f7f6f2",
+    "paper": "#ffffff",
+    "accent": "#343939",
+    "sky": "#424c53",
+    "ink": "#232622"
+  },
+  {
+    "name": "Green",
+    "ar": "أخضر",
+    "dark": false,
+    "bg": "#f2f5f0",
+    "paper": "#ffffff",
+    "accent": "#11654e",
+    "sky": "#105745",
+    "ink": "#152e28"
+  },
+  {
+    "name": "Dark",
+    "ar": "داكن",
+    "dark": true,
+    "bg": "#111418",
+    "paper": "#1c2026",
+    "accent": "#c2d7f1",
+    "sky": "#232e4c",
+    "ink": "#f1f3fa"
+  },
+  {
+    "name": "Burgundy",
+    "ar": "عنابي",
+    "dark": true,
+    "bg": "#1e1418",
+    "paper": "#2d1c22",
+    "accent": "#ffb7c7",
+    "sky": "#76233d",
+    "ink": "#f1f3fa"
+  },
+  {
+    "name": "Midnight",
+    "ar": "منتصف الليل",
+    "dark": true,
+    "bg": "#08090c",
+    "paper": "#14171d",
+    "accent": "#b8cffc",
+    "sky": "#19233e",
+    "ink": "#f3f5fa"
+  },
+  {
+    "name": "Navy",
+    "ar": "كحلي",
+    "dark": true,
+    "bg": "#0b1728",
+    "paper": "#14243a",
+    "accent": "#a0c7ff",
+    "sky": "#173c68",
+    "ink": "#eff5ff"
+  },
+  {
+    "name": "Espresso",
+    "ar": "إسبريسو",
+    "dark": true,
+    "bg": "#1b1513",
+    "paper": "#2a211d",
+    "accent": "#efc399",
+    "sky": "#513425",
+    "ink": "#fbf2e6"
+  },
+  {
+    "name": "Plum",
+    "ar": "برقوقي",
+    "dark": true,
+    "bg": "#201426",
+    "paper": "#302139",
+    "accent": "#e1b2f2",
+    "sky": "#54316a",
+    "ink": "#f8eefb"
+  },
+  {
+    "name": "Forest",
+    "ar": "غابة",
+    "dark": true,
+    "bg": "#0e1b16",
+    "paper": "#162820",
+    "accent": "#a6dfb6",
+    "sky": "#1c4e38",
+    "ink": "#f0f7ef"
+  },
+  {
+    "name": "Ocean",
+    "ar": "محيط",
+    "dark": false,
+    "bg": "#edf5f8",
+    "paper": "#ffffff",
+    "accent": "#126180",
+    "sky": "#125772",
+    "ink": "#17374a"
+  },
+  {
+    "name": "Sage",
+    "ar": "ميرميّة",
+    "dark": false,
+    "bg": "#eef1e9",
+    "paper": "#fcfdf9",
+    "accent": "#45654b",
+    "sky": "#476a52",
+    "ink": "#283b30"
+  },
+  {
+    "name": "Sand",
+    "ar": "رملي",
+    "dark": false,
+    "bg": "#f7f0e5",
+    "paper": "#fffaf2",
+    "accent": "#795128",
+    "sky": "#80512f",
+    "ink": "#3a2e23"
+  },
+  {
+    "name": "Lavender",
+    "ar": "لافندر",
+    "dark": false,
+    "bg": "#f3effa",
+    "paper": "#fdfbff",
+    "accent": "#68459c",
+    "sky": "#68488e",
+    "ink": "#322742"
+  },
+  {
+    "name": "Rose",
+    "ar": "وردي",
+    "dark": false,
+    "bg": "#fbf0f2",
+    "paper": "#fffafb",
+    "accent": "#9c3e61",
+    "sky": "#963d60",
+    "ink": "#492b36"
+  }
+];
 let data = {
     theme: "Green",
     tasks: [],
@@ -685,7 +827,7 @@ async function restore(el) {
   try {
     let o = JSON.parse(await el.files[0].text());
     if (
-      !["Green", "Dark", "Light", "Burgundy"].includes(o.theme) ||
+      !F27_THEMES.some(t => t.name === o.theme) ||
       !o.plans ||
       !["tasks", "scores", "grades", "notes"].every(
         (k) =>
@@ -1390,6 +1532,15 @@ function more() {
     )
   );
 }
+function themePicker() {
+  return [false,true].map(dark => {
+    const heading = L(dark ? "Dark palettes" : "Light palettes",dark ? "ألوان داكنة" : "ألوان فاتحة");
+    return '<div class="theme-group"><h4>'+heading+'</h4><div class="theme-grid">'+F27_THEMES.filter(t=>t.dark===dark).map(t=>{
+      const selected=data.theme===t.name;
+      return '<button type="button" class="theme-choice'+(selected?' chosen':'')+'" aria-pressed="'+selected+'" onclick="change(&#39;theme&#39;,&#39;'+t.name+'&#39;);settings()"><span class="theme-preview" aria-hidden="true" style="--preview-bg:'+t.bg+';--preview-paper:'+t.paper+';--preview-accent:'+t.accent+';--preview-sky:'+t.sky+';--preview-ink:'+t.ink+'"><i></i><b></b><em></em></span><span class="theme-name">'+L(t.name,t.ar)+(selected?'<span class="theme-check" aria-hidden="true">✓</span>':'')+'</span></button>';
+    }).join("")+'</div></div>';
+  }).join("");
+}
 function settings() {
   modal(
     heading("Settings", closeBtn()) +
@@ -1400,20 +1551,7 @@ function settings() {
       ) +
       '</div><h3 style="margin:16px 0 8px">' +
       tr("Appearance") +
-      "</h3><div class=actions>" +
-      ["Light", "Dark", "Green", "Burgundy"]
-        .map((x, i) =>
-          btn(
-            '<span class=dot style="background:' +
-              ["white", "#191e25", "#126149", "#832441"][i] +
-              '"></span>' +
-              tr(x),
-            "change('theme','" + x + "');settings()",
-            data.theme === x ? "active" : "",
-          ),
-        )
-        .join("") +
-      "</div>" +
+      "</h3>" + themePicker() +
       form(
         "profile",
         field("Display name", "name", "text", data.name, "maxlength=24") +

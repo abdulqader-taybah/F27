@@ -49,6 +49,136 @@
   --haze: #db826d;
   --sun: #ffdfb2;
 }
+.Midnight {
+  color-scheme: dark;
+  --bg: #08090c;
+  --paper: #14171d;
+  --ink: #f3f5fa;
+  --dim: #aab0be;
+  --a: #b8cffc;
+  --soft: #242c3d;
+  --sky: #19233e;
+  --haze: #536db2;
+  --ridge: #0b1021;
+  --sun: #c8dbff;
+}
+.Navy {
+  color-scheme: dark;
+  --bg: #0b1728;
+  --paper: #14243a;
+  --ink: #eff5ff;
+  --dim: #a6b8d0;
+  --a: #a0c7ff;
+  --soft: #243c59;
+  --sky: #173c68;
+  --haze: #6296d4;
+  --ridge: #0b233f;
+  --sun: #dce9ff;
+}
+.Espresso {
+  color-scheme: dark;
+  --bg: #1b1513;
+  --paper: #2a211d;
+  --ink: #fbf2e6;
+  --dim: #cfbaaa;
+  --a: #efc399;
+  --soft: #49352b;
+  --sky: #513425;
+  --haze: #b88055;
+  --ridge: #271913;
+  --sun: #ffdea4;
+}
+.Plum {
+  color-scheme: dark;
+  --bg: #201426;
+  --paper: #302139;
+  --ink: #f8eefb;
+  --dim: #cbb5d3;
+  --a: #e1b2f2;
+  --soft: #493151;
+  --sky: #54316a;
+  --haze: #9a72be;
+  --ridge: #2c1742;
+  --sun: #f8d8ff;
+}
+.Forest {
+  color-scheme: dark;
+  --bg: #0e1b16;
+  --paper: #162820;
+  --ink: #f0f7ef;
+  --dim: #abc2b3;
+  --a: #a6dfb6;
+  --soft: #264536;
+  --sky: #1c4e38;
+  --haze: #70ae80;
+  --ridge: #102b20;
+  --sun: #f8e4a0;
+}
+.Ocean {
+  color-scheme: light;
+  --bg: #edf5f8;
+  --paper: #ffffff;
+  --ink: #17374a;
+  --dim: #476777;
+  --a: #126180;
+  --soft: #dceef4;
+  --sky: #125772;
+  --haze: #77bddb;
+  --ridge: #0c344d;
+  --sun: #ffe5a9;
+}
+.Sage {
+  color-scheme: light;
+  --bg: #eef1e9;
+  --paper: #fcfdf9;
+  --ink: #283b30;
+  --dim: #546758;
+  --a: #45654b;
+  --soft: #e1eadc;
+  --sky: #476a52;
+  --haze: #b2c8a2;
+  --ridge: #294435;
+  --sun: #ffe4ad;
+}
+.Sand {
+  color-scheme: light;
+  --bg: #f7f0e5;
+  --paper: #fffaf2;
+  --ink: #3a2e23;
+  --dim: #776450;
+  --a: #795128;
+  --soft: #f2e4d1;
+  --sky: #80512f;
+  --haze: #d4a575;
+  --ridge: #4e3425;
+  --sun: #ffe4ab;
+}
+.Lavender {
+  color-scheme: light;
+  --bg: #f3effa;
+  --paper: #fdfbff;
+  --ink: #322742;
+  --dim: #695b7d;
+  --a: #68459c;
+  --soft: #e9dff5;
+  --sky: #68488e;
+  --haze: #c2a1e0;
+  --ridge: #3d2b61;
+  --sun: #ffe5f2;
+}
+.Rose {
+  color-scheme: light;
+  --bg: #fbf0f2;
+  --paper: #fffafb;
+  --ink: #492b36;
+  --dim: #805c69;
+  --a: #9c3e61;
+  --soft: #f6dce5;
+  --sky: #963d60;
+  --haze: #e3a2b8;
+  --ridge: #562638;
+  --sun: #ffdfbf;
+}
 body {
   margin: 0;
   color: var(--ink);
@@ -663,3 +793,19 @@ dialog::backdrop {
 .academic-lessons {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px}
 .academic-lessons .item {justify-content:flex-start}
 @media(max-width:380px){.academic-tabs button{font-size:12px;padding:8px}}
+
+
+/* Theme choices: compact previews of each full palette. */
+.theme-group {margin: 10px 0 17px}
+.theme-group h4 {font-size: 12px; font-weight: 650; color: var(--dim); margin: 0 0 8px}
+.theme-grid {display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px}
+.theme-choice {display:flex; flex-direction:column; gap:7px; padding:6px; min-width:0; background:var(--paper); border:1px solid var(--line); border-radius:12px; color:var(--ink); text-align:start; align-items:stretch}
+.theme-choice.chosen {border:2px solid var(--a); padding:5px}
+.theme-preview {display:flex; flex-direction:column; justify-content:center; gap:4px; height:45px; padding:6px; overflow:hidden; background:var(--preview-bg); border-radius:7px; border:1px solid color-mix(in srgb,var(--preview-ink) 12%,transparent)}
+.theme-preview i {height:17px; background:var(--preview-sky); border-radius:3px}
+.theme-preview b {height:9px; width:100%; background:var(--preview-paper); border-radius:3px; border:1px solid color-mix(in srgb,var(--preview-ink) 9%,transparent)}
+.theme-preview em {height:4px; width:45%; background:var(--preview-accent); border-radius:3px}
+.theme-name {display:flex; align-items:center; justify-content:space-between; padding:0 2px; font-size:11px; line-height:1.4; gap:3px}
+.theme-check {color:var(--a);font-size:12px;font-weight:800}
+.theme-choice:focus-visible {outline:2px solid var(--a);outline-offset:2px}
+@media(max-width:350px){.theme-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
