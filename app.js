@@ -1684,7 +1684,7 @@ function render(animate = true) {
   ).getPropertyValue("--bg");
   day ??= showDay;
   $("header").innerHTML =
-    `<div class=brand onclick="go(0)">F27<span>FAKIEH · 12/2</span></div><div class=actions>${view()}<button class=bare aria-label="Settings" onclick="settings()">${icon("user")}</button></div>`;
+    `<div class="brand"><span class="brand-home" role="button" tabindex="0" onclick="go(0)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();go(0)}">F27</span><span class="brand-school">FAKIEH · <button type="button" class="senior-cap" aria-label="${L("Open senior board","افتح لوحة التخرج")}" title="${L("Senior board","لوحة التخرج")}" onclick="openSeniorBoard()">${seniorCap()}</button></span></div><div class=actions>${view()}<button class=bare aria-label="Settings" onclick="settings()">${icon("user")}</button></div>`;
   $(".dock").innerHTML = dock(
     [4, 5, 8, 9].includes(page) ? 6 : page === 2 ? 1 : page,
   );
