@@ -849,7 +849,7 @@ function go(n) {
   scrollTo(0, 0);
 }
 function route() {
-  page = [0, 1, 2, 3, 4, 5, 6, 8].includes(+location.hash.slice(1))
+  page = [0, 1, 2, 3, 4, 5, 6, 8, 9].includes(+location.hash.slice(1))
     ? +location.hash.slice(1)
     : 0;
   day = undefined;
@@ -1079,7 +1079,7 @@ function quizSheet(i) {
         .join("") +
       (quizMaterials[e[0]] && isQuiz(e)
         ? btn(icon("book") + L("View study materials", "عرض مواد المذاكرة"), "materialSheet(" + i + ")", "primary")
-        : view()),
+        : view()) + (practiceForDate(e[0]) && isQuiz(e) ? btn(L("Practice questions","أسئلة تدريبية"),"startPractice('"+practiceForDate(e[0]).id+"')") : ""),
   );
 }
 function home() {
@@ -1121,7 +1121,7 @@ function home() {
               .join(""),
         )
       : "";
-  return `<div class="row intro"><div><p>${fmt(date, { weekday: "long", day: "numeric", month: "long" })}</p><h1>${data.name ? L("Hi, ", "أهلا ") + esc(data.name) : L(min >= 810 ? "Your evening" : "Today", min >= 810 ? "مساء اليوم" : "اليوم")}</h1></div>${btn(icon("school") + tr("Schedule"), "go(1)")}</div><div class=grid><div>${hero()}${min >= 810 ? due + prep : ""}${carousel()}</div><div>${min < 810 ? due : ""}${list.length ? card(heading("Coming up", btn("Calendar →", "schoolTab=1;goCalendar()", "link")) + agenda(list)) : ""}<div class=actions>${btn(icon("plus") + L("Add task", "أضف مهمة"), "go(2)")}${sadeed()}</div></div></div>`;
+  return `<div class="row intro"><div><p>${fmt(date, { weekday: "long", day: "numeric", month: "long" })}</p><h1>${data.name ? L("Hi, ", "أهلا ") + esc(data.name) : L(min >= 810 ? "Your evening" : "Today", min >= 810 ? "مساء اليوم" : "اليوم")}</h1></div>${btn(icon("school") + tr("Schedule"), "go(1)")}</div><div class=grid><div>${hero()}${min >= 810 ? due + prep : ""}${carousel()}</div><div>${academicShortcut()}${min < 810 ? due : ""}${list.length ? card(heading("Coming up", btn("Calendar →", "schoolTab=1;goCalendar()", "link")) + agenda(list)) : ""}<div class=actions>${btn(icon("plus") + L("Add task", "أضف مهمة"), "go(2)")}${sadeed()}</div></div></div>`;
 }
 function goCalendar() {
   go(1);
@@ -1309,7 +1309,7 @@ function exams() {
       historyRows("scores", x),
   );
   return (
-    tabs(tests, exam, "exam") +
+    card(heading(L("School exams","اختبارات المدرسة"),btn(L("Practice & finals","التدريب والنهائي"),"academicGo()","primary"))) + tabs(tests, exam, "exam") +
     "<div class=grid><div>" +
     plan +
     (exam === 1
@@ -1351,6 +1351,7 @@ function more() {
   return (
     card(
       [
+        [L("Practice & finals","التدريب والنهائي"), "book", "academicGo()"],
         ["Grades", "chart", "go(4)"],
         ["Study", "book", "go(5)"],
         ["Tasks", "clock", "go(2)"],
@@ -1375,8 +1376,8 @@ function more() {
         L("What’s new in F27", "الجديد في F27") +
         "</summary><p>" +
         L(
-          "2.0 · A live timetable, pinned countdowns, quiz checklists and personal exam plans.",
-          "٢.٠ · جدول مباشر وعد تنازلي ومراجعة للاختبارات وخطط مذاكرة شخصية",
+          "2.1 · Original practice questions, a mistake book, confirmed finals coverage and downloadable widgets.",
+          "٢.١ · تدريبات ودفتر أخطاء ودروس النهائي وويدجت للتنزيل",
         ) +
         "</p></details><details><summary>" +
         L("Install on iPhone", "التثبيت على آيفون") +
@@ -1426,6 +1427,7 @@ function settings() {
         "Save",
       ) +
       reminderPanel() +
+      widgetSettings() +
       "<hr><p>" +
       L(
         "Personal data stays in this browser. Export a backup before clearing data or switching devices.",
@@ -1545,7 +1547,7 @@ function render(animate = true) {
   $("header").innerHTML =
     `<div class=brand onclick="go(0)">F27<span>FAKIEH · 12/2</span></div><div class=actions>${view()}<button class=bare aria-label="Settings" onclick="settings()">${icon("user")}</button></div>`;
   $(".dock").innerHTML = dock(
-    [4, 5, 8].includes(page) ? 6 : page === 2 ? 1 : page,
+    [4, 5, 8, 9].includes(page) ? 6 : page === 2 ? 1 : page,
   );
   let titles = [
     "Home",
@@ -1557,6 +1559,7 @@ function render(animate = true) {
     "More",
     "",
     "Year progress",
+    L("Practice & finals","التدريب والنهائي"),
   ];
   $("main").innerHTML =
     "<div" +
@@ -1596,6 +1599,7 @@ function render(animate = true) {
       more,
       null,
       yearView,
+      academicPage,
     ][page]() +
     "</div><footer>F27 · Fakieh 12/2 · made by abdulqader the great</footer>";
   translate($("main"));

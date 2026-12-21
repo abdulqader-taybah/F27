@@ -1,10 +1,12 @@
-const key = "f27-shell-v2.0.5",
+const key = "f27-shell-v2.1.0",
   files = [
     "./",
     "index.html",
     "style.css",
     "app.js",
     "ui.js",
+    "practice-data.js",
+    "practice.js",
     "icons/f27-48.png",
     "icons/f27-180.png",
     "icons/f27-192.png",

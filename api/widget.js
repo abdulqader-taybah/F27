@@ -1,0 +1,50 @@
+// Public school schedule only. No user information or secret keys.
+let snapshot=null, expires=0, pending=null;
+export function parseSchedule(source){
+ const data={};
+ for(const key of ["week","bells","subjects","breaks","events"]){
+  const start=source.search(new RegExp("\\b"+key+"\\s*=\\s*\\["));
+  if(start<0)throw Error("Schedule format");
+  const body=source.slice(source.indexOf("[",start)),stop=body.search(/\n  \](?:,|;)\s*(?:\n|$)/);
+  if(stop<0)throw Error("Schedule format");
+  let raw=body.slice(0,stop).split("...breaks.map")[0]+"]";
+  data[key]=JSON.parse(raw.replace(/"(?:[^"\\]|\\.)*"|,\s*(?=\])/g,m=>m[0]===","?"":m));
+ }
+ if(data.week.length!==5||!data.bells.length||!data.events.length)throw Error("Schedule format");
+ return data;
+}
+export function widgetModel(data,now=Date.now()){
+ const sa=new Date(now+10800000),today=sa.toISOString().slice(0,10),sec=sa.getUTCHours()*3600+sa.getUTCMinutes()*60+sa.getUTCSeconds();
+ const quizzes=data.events.filter(e=>/ · Quiz \d+$/.test(e[1]));
+ const holiday=data.breaks.find(b=>today>=b[0]&&today<=b[1]);
+ const finals=d=>d>="2027-01-03"&&d<="2027-01-06";
+ const dayRows=d=>{const iso=d.toISOString().slice(0,10),w=d.getUTCDay();
+  if(w>4||iso<"2026-08-30"||iso>"2027-07-01"||finals(iso)||data.breaks.some(b=>iso>=b[0]&&iso<=b[1]))return [];
+  const q=quizzes.find(e=>e[0]===iso);
+  return data.bells.map(([a,b,p])=>({a,b,p,date:iso,title:typeof p==="string"?p:p===8&&q?q[1]:data.subjects[data.week[w]?.[p-1]]})).filter(r=>r.title);
+ };
+ const rows=dayRows(sa), current=rows.find(r=>r.a*60<=sec&&sec<r.b*60);
+ let next=rows.find(r=>r.a*60>sec);
+ for(let i=1;!next&&i<=35;i++)next=dayRows(new Date(+sa+i*86400000)).find(r=>typeof r.p==="number");
+ const title=current?.title||holiday?.[2]||(finals(today)?"Final exams":today>"2027-07-01"?"Summer break":!rows.length?"No school":next?.date!==today?"School’s out":sec<rows[0].a*60?"Before school":"Between periods");
+ const left=current?current.b*60-sec:next?.date===today?next.a*60-sec:0;
+ const remaining=left>0&&left<=3600?left:null;
+ const tomorrow=new Date(+sa+86400000).toISOString().slice(0,10);
+ const upcoming=quizzes.filter(q=>q[0]>today||(q[0]===today&&sec<48600)).sort((a,b)=>a[0].localeCompare(b[0]))[0];
+ const time=m=> (Math.floor(m/60)%12||12)+":"+String(m%60).padStart(2,"0")+(m>=720?" PM":" AM");
+ return {today,title,remaining,generated:now,next:next?{title:next.title,when:(next.date!==today?next.date.slice(5)+" · ":"")+time(next.a)}:null,tomorrowTest:quizzes.find(q=>q[0]===tomorrow)?.[1]||null,upcoming:upcoming?{title:upcoming[1],date:upcoming[0]}:null};
+}
+async function schedule(){
+ if(snapshot&&Date.now()<expires)return snapshot;
+ if(!pending)pending=(async()=>{try{const response=await fetch("https://f27hub.vercel.app/app.js",{signal:AbortSignal.timeout(8000)});if(!response.ok)throw Error("Unavailable");snapshot=parseSchedule(await response.text());expires=Date.now()+120000;return snapshot;}catch(e){if(snapshot)return snapshot;throw e;}finally{pending=null;}})();
+ return pending;
+}
+export default async function handler(req,res){
+ if(req.method!=="GET")return res.status(405).end();
+ try{
+ const m=widgetModel(await schedule());
+ res.setHeader("Cache-Control","public, max-age=0, s-maxage=30, stale-while-revalidate=30");
+ if(req.query.format==="rainmeter"){res.setHeader("Content-Type","text/plain; charset=utf-8");return res.send([m.title,m.remaining!==null?Math.ceil(m.remaining/60)+" min left":"",m.next?m.next.title+" | "+m.next.when:"No upcoming lesson",m.tomorrowTest?"Tomorrow: "+m.tomorrowTest:m.upcoming?"Next quiz: "+m.upcoming.title:"No upcoming quiz"].join("\n"));}
+ return res.status(200).json(m);
+ }catch{return res.status(503).json({error:"Schedule temporarily unavailable"});}
+}
