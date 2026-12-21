@@ -1,6 +1,31 @@
 let academicTab=0, practiceRun=null;
 const practiceBank = id=>F27_PRACTICE.find(b=>b.id===id);
-const practiceKey=(id,i)=>id+":"+i;
+// Changed history prompts must not inherit a grade for a different question.
+const practiceKey=(id,i)=>id+":"+(id==="history-3"&&[10,11,13,24].includes(i)?"rev2:":"")+i;
+const worksheetRanges={"history-3":[9,23],"tafsir-3":[10,50],"french-3":[10,60]};
+function sheetRef(b,i){
+ const [first,count]=worksheetRanges[b.id], k=i-first;
+ if(k<0||k>=count)return "";
+ if(b.id==="french-3"){
+   const n=k%15+1;
+   return k<45?"ABCD"[Math.floor(k/15)]+" · Q"+n:"D"+(n>10?2:1)+" · Q"+(n>10?n-10:n);
+ }
+ const pos=b.id==="tafsir-3"?k%10:k<9?k:k<16?k-9:k-16;
+ const boundary=b.id==="tafsir-3"?5:k<9?6:5;
+ return (b.questions[i][2].length===2?L("True / False","صح أو خطأ"):L("Choice","اختيار"))+" · "+(pos%boundary+1);
+}
+function worksheetOrder(b,i){
+ const q=b.questions[i],a=q[2].map((_,j)=>j);
+ if(a.length===2)return a;
+ const k=i-worksheetRanges[b.id][0];
+ const answerPositions={
+ "history-3":[0,1,1,0,0,2,null,null,null,2,1,0,0,0,null,null,null,null,null,null,null,2,0],
+ "tafsir-3":[1,2,2,2,1,null,null,null,null,null,2,2,1,1,2,null,null,null,null,null,1,1,1,2,3,null,null,null,null,null,2,1,3,1,2,null,null,null,null,null,1,2,1,2,2],
+ "french-3":[1,1,2,0,1,1,2,2,1,1,3,1,3,1,3]};
+ const slot=answerPositions[b.id][k];
+ if(slot==null)return shuffled(a);
+ a.splice(slot,0,a.shift());return a;
+}
 const practiceAnswers=()=>data.practiceAnswers??={};
 function practiceStats(b){
   const a=practiceAnswers(), n=b.questions.length;
@@ -20,12 +45,13 @@ function academicShortcut(){
 const originalLengths={"history-3":9,"tafsir-3":10,"french-3":10};
 function practiceGroup(b,i){return i<(originalLengths[b.id]||0)?L("Extra practice","تدريب إضافي"):b.questions[i][0];}
 function shuffled(values){const a=[...values];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
-function startPractice(id,onlyMistakes=false,group=-1){
+function startPractice(id,onlyMistakes=false,group=-1,worksheet=!onlyMistakes&&group===-1){
  const b=practiceBank(id);if(!b)return;
  const groups=[...new Set(b.questions.map((_,i)=>practiceGroup(b,i)))];
- const indices=shuffled(b.questions.map((_,i)=>i).filter(i=>(group<0||practiceGroup(b,i)===groups[group])&&(!onlyMistakes||practiceAnswers()[practiceKey(id,i)]&&practiceAnswers()[practiceKey(id,i)].choice!==b.questions[i][3])));
+ const [first,count]=worksheetRanges[id];
+ const indices=worksheet?Array.from({length:count},(_,i)=>first+i):shuffled(b.questions.map((_,i)=>i).filter(i=>(group<0||practiceGroup(b,i)===groups[group])&&(!onlyMistakes||practiceAnswers()[practiceKey(id,i)]&&practiceAnswers()[practiceKey(id,i)].choice!==b.questions[i][3])));
  if(!indices.length)return;
- practiceRun={id,indices,index:0,chosen:null,correct:0,done:false,order:{}};
+ practiceRun={id,worksheet,indices,index:0,chosen:null,correct:0,done:false,order:{}};
  academicTab=0;scrollTo(0,0);if($("dialog").open)$("dialog").close();if(page!==9)go(9);else render();
 }
 function choosePractice(i){
@@ -42,24 +68,29 @@ function practiceTextChoice(){
  const good=[q[2][0],...(q[6]||[])].some(t=>norm(t)===norm(v));
  choosePractice(good?0:1);
 }
-function nextPractice(){const r=practiceRun;if(!r||r.chosen===null||r.done)return;if(++r.index>=r.indices.length)r.done=true;else r.chosen=null;render(false);}
+function nextPractice(){const r=practiceRun;if(!r||r.chosen===null||r.done)return;if(++r.index>=r.indices.length)r.done=true;else r.chosen=null;scrollTo(0,0);render(false);}
 function practiceProgress(p){return '<div class="academic-progress" role="progressbar" aria-valuenow="'+p+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+p+'%"></i></div>';}
 function bankCard(b){
  const s=practiceStats(b),i=events.findIndex(e=>e[0]===b.date&&isQuiz(e));
  return card(heading(esc(tr(b.title)),'<span class="tag">'+fmt(b.date)+'</span>')+
  '<div class="row"><p>'+L("Readiness","الاستعداد")+'</p><b>'+s.p+'%</b></div>'+practiceProgress(s.p)+
  '<p>'+L(s.correct+' correct · '+(s.tried-s.correct)+' missed · '+(s.n-s.tried)+' unseen',s.correct+' صحيحة · '+(s.tried-s.correct)+' أخطاء · '+(s.n-s.tried)+' متبقية')+'</p>'+
- '<div class="v3links">'+btn(L("Practice","تدرب"),"startPractice('"+b.id+"')","primary")+(i>=0?btn(L("Original files","الملفات الأصلية"),"materialSheet("+i+")"):"")+'</div>'+
- '<details class="bank-detail"><summary>'+L('By topic','حسب الموضوع')+'</summary>'+heatmap(b)+(b.note?'<p>'+esc(L(b.note,'راجع ورقة التاريخ الأصلية للصياغة الدقيقة.'))+'</p>':'')+'</details>');
+ '<div class="v3links">'+btn(L("Worksheet · ","الورقة · ")+worksheetRanges[b.id][1],"startPractice('"+b.id+"')","primary")+(i>=0?btn(L("Original files","الملفات الأصلية"),"materialSheet("+i+")"):"")+'</div>'+
+ '<details class="bank-detail"><summary>'+L('By topic','حسب الموضوع')+'</summary>'+btn(L('Mixed practice with extras','تدريب عشوائي مع الإضافات'),"startPractice('"+b.id+"',false,-1,false)", 'link')+heatmap(b)+(b.note?'<p>'+esc(L(b.note,b.id==='history-3'?'الحل من نموذج منشور مطابق، وليس من المعلم. راجع ص ٧ مع معلمك.':'اعتمدنا حلول المعلم للأوراق ٩–١٢، وإجابات الورقة ١٣ مستنتجة.'))+'</p>':'')+'</details>');
 }
 function practiceView(){
- const r=practiceRun;if(!r)return '<p class="practice-caption">'+L("Open original files for exact wording. Practice is adapted. Readiness averages topic scores, excluding extras.","للنص الحرفي افتح الملفات الأصلية. التدريب معاد الصياغة. الاستعداد متوسط درجات المواضيع دون الإضافات.")+'</p>'+F27_PRACTICE.map(bankCard).join("");
+ const r=practiceRun;if(!r)return '<p class="practice-caption">'+L("Worksheet mode follows the original order with reworded questions. Mixed practice is under By topic.","الأسئلة بصياغة جديدة وبترتيب الورقة الأصلية. للتدريب العشوائي اختر حسب الموضوع.")+'</p>'+F27_PRACTICE.map(bankCard).join("");
  const b=practiceBank(r.id);
  if(r.done)return card(heading(L("Practice complete","انتهى التدريب"))+'<h1>'+r.correct+' / '+r.indices.length+'</h1><p>'+L("Review your missed questions in the mistake book.","راجع الأسئلة الخاطئة في دفتر الأخطاء.")+'</p>'+practiceProgress(practiceStats(b).p)+'<p>'+L("Readiness","الاستعداد")+' · '+practiceStats(b).p+'%</p>'+heatmap(b)+'<div class=actions>'+btn(L("Mistake book","دفتر الأخطاء"),"academicGo(1)","primary")+btn(L("All practice","كل التدريبات"),"academicGo(0)")+'</div>');
  const qi=r.indices[r.index],q=b.questions[qi];
- const order=r.order[qi]??=(q[5]==="text"?[0,1]:shuffled(q[2].map((_,i)=>i)));
- const options=q[5]==="text"?(r.chosen===null?'<form class="practice-text" onsubmit="event.preventDefault();practiceTextChoice()"><input id="practiceText" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="'+L("Type your answer","اكتب إجابتك")+'" required><button class="primary">'+L("Check answer","تحقق")+'</button></form>':'<p>'+L("Correct answer: ","الإجابة الصحيحة: ")+esc(q[2][0])+'</p>') : order.map(i=>'<button class="academic-option '+(r.chosen!==null?(i===q[3]?'correct':i===r.chosen?'incorrect':''):'')+'" '+(r.chosen!==null?'disabled':'onclick="choosePractice('+i+')"')+'>'+esc(q[2][i])+'</button>').join("");
- return card(heading(tr(b.title),btn(L("Exit","خروج"),"academicGo(0)","link"))+'<p>'+esc(q[0])+' · '+(r.index+1)+' / '+r.indices.length+'</p>'+practiceProgress(Math.round(r.index/r.indices.length*100))+'<h2 class=academic-question>'+esc(q[1])+'</h2>'+options+originalFor(b,qi)+(r.chosen!==null?'<div class="academic-feedback" role="status"><b>'+L(r.chosen===q[3]?"Correct":"Not quite",r.chosen===q[3]?"صحيح":"غير صحيح")+'</b><p>'+esc(q[4])+'</p></div>'+btn(L(r.index===r.indices.length-1?"Finish":"Next",r.index===r.indices.length-1?"إنهاء":"التالي"),"nextPractice()","primary"):""));
+ const matching=r.worksheet&&b.id==="french-3"&&qi>=55;
+ const set=matching?(qi<65?[55,56,57,58,59,60,61,62,63,64]:[67,68,65,69,66]):[];
+ const order=r.order[qi]??=(r.worksheet?worksheetOrder(b,qi):q[5]==="text"?[0,1]:shuffled(q[2].map((_,i)=>i)));
+ const options=q[5]==="text"?(r.chosen===null?'<form class="practice-text" onsubmit="event.preventDefault();practiceTextChoice()"><input id="practiceText" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="'+L("Type your answer","اكتب إجابتك")+'" required><button class="primary">'+L("Check answer","تحقق")+'</button></form>':'<p>'+L("Correct answer: ","الإجابة الصحيحة: ")+esc(q[2][0])+'</p>') : matching?set.map((j,k)=>{
+ const choice=j===qi?0:1;
+ return '<button class="academic-option '+(r.chosen===null?'':j===qi?'correct':r.matchPick===k?'incorrect':'')+'" '+(r.chosen!==null?'disabled':'onclick="practiceRun.matchPick='+k+';choosePractice('+choice+')"')+'>'+String.fromCharCode(65+k)+') '+esc(b.questions[j][2][0])+'</button>';
+ }).join(''):order.map(i=>'<button dir="auto" class="academic-option '+(r.chosen!==null?(i===q[3]?'correct':i===r.chosen?'incorrect':''):'')+'" '+(r.chosen!==null?'disabled':'onclick="choosePractice('+i+')"')+'>'+esc(q[2][i])+'</button>').join("");
+ return card(heading(tr(b.title),btn(L("Exit","خروج"),"academicGo(0)","link"))+'<p>'+esc(q[0])+(r.worksheet?' · '+sheetRef(b,qi):'')+' · '+(r.index+1)+' / '+r.indices.length+'</p>'+practiceProgress(Math.round(r.index/r.indices.length*100))+'<h2 dir=auto class=academic-question>'+esc(q[1])+'</h2>'+options+originalFor(b,qi)+(r.chosen!==null?'<div class="academic-feedback" role="status"><b>'+L(r.chosen===q[3]?"Correct":"Not quite",r.chosen===q[3]?"صحيح":"غير صحيح")+'</b><p>'+esc(q[4])+'</p></div>'+btn(L(r.index===r.indices.length-1?"Finish":"Next",r.index===r.indices.length-1?"إنهاء":"التالي"),"nextPractice()","primary"):""));
 }
 function mistakeBook(){
  let count=0;const cards=F27_PRACTICE.map(b=>{
