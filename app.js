@@ -73,7 +73,7 @@ const $ = (s) => document.querySelector(s),
     [
       "2026-12-22",
       "History · Quiz 3",
-      "معارك الدفاع والجوانب الحضارية للدولة السعودية الأولى · ص ٢٨–٣٢",
+      "معارك الدفاع والجوانب الحضارية للدولة السعودية الأولى · ص ٢٨–٣٤",
     ],
     ["2026-12-23", "Tafsir · Quiz 3", "سورة الأعراف · ص ٣٤–٥٠ · أوراق ٩–١٣"],
     [
@@ -1170,6 +1170,7 @@ const quizMaterials = {
     ["Business revision worksheet — solved", "business-solved.html", "PDF · 6 pages · Only required material"],
   ],
   "2026-12-22": [
+    ["History textbook revision notes · Credits to Qusay","history-revision.html","Study notes · pp. 28–34"],
     ["History practice packet", "https://fakih.viewclass.com/library/attachements/6r0gJ1RiZSSd26HkFEmQKIpyPbeIos2oOUqGo7QE.pdf", "PDF · Practice pages 7–9 cover the quiz topics"],
   ],
   "2026-12-23": [

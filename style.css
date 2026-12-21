@@ -809,3 +809,17 @@ dialog::backdrop {
 .theme-check {color:var(--a);font-size:12px;font-weight:800}
 .theme-choice:focus-visible {outline:2px solid var(--a);outline-offset:2px}
 @media(max-width:350px){.theme-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Lock modal scrolling to the vertical axis without hiding useful content. */
+html,body {max-width:100%;overflow-x:clip}
+dialog {box-sizing:border-box;max-width:calc(100vw - 20px);overflow-x:hidden;overflow-y:auto;overscroll-behavior-x:none;overscroll-behavior-y:contain;touch-action:pan-y;min-width:0}
+dialog *,dialog form > *,dialog .actions > * {min-width:0;max-width:100%}
+dialog .actions {flex-wrap:wrap}
+dialog .row {flex-wrap:wrap}
+dialog .theme-grid {width:100%;min-width:0}
+dialog input,dialog select,dialog textarea {width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+dialog input[type="checkbox"],dialog input[type="radio"] {width:auto}
+dialog button,dialog a {white-space:normal;overflow-wrap:anywhere}
+.practice-group {padding:7px 0;border-top:1px solid var(--line)}
+.practice-text {display:flex;flex-wrap:wrap;gap:8px}
+.practice-text input {flex:1;min-width:130px;max-width:100%}
