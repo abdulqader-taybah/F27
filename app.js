@@ -1459,6 +1459,25 @@ function splitPlan(e) {
   save();
   render();
 }
+// Prepend each release here. The first entry is always the current version.
+const releases = [
+  ["3.2", "Community", "المجتمع",
+    "Red dots show unread activity. Swipe through photos, preview files and catch up on the last three updates here.",
+    "النقاط الحمراء تدل على النشاط الجديد. مرر بين الصور وعاين الملفات وراجع آخر ثلاثة تحديثات هنا."],
+  ["3.1.1", "Finals practice", "تدريبات النهائيات",
+    "260 practice questions and 112 PDFs organized by exam, including worksheets and answer keys.",
+    "٢٦٠ سؤالًا تدريبيًا و١١٢ ملف PDF مرتبة حسب الاختبار، تشمل أوراق العمل وحلولها."],
+  ["3.1", "Finals schedule", "جدول النهائيات",
+    "Countdowns and checklists for all six finals. Resume practice and flag questions for review.",
+    "عد تنازلي وقوائم مراجعة للاختبارات الستة، مع إمكانية استكمال التدريب وتحديد الأسئلة للمراجعة."],
+];
+function releaseHistory() {
+  return releases.slice(0, 3).map(([version, en, ar, note, arabicNote], index) =>
+    `<section class="release"><strong><bdi dir="ltr">v${version}</bdi> · ${L(en, ar)}</strong>` +
+    (index === 0 ? `<small>${L("Current", "الحالي")}</small>` : "") +
+    `<p>${L(note, arabicNote)}</p></section>`
+  ).join("");
+}
 function more() {
   return (
     card(
@@ -1486,12 +1505,8 @@ function more() {
     card(
       "<details><summary>" +
         L("What’s new in F27", "الجديد في F27") +
-        "</summary><p>" +
-        L(
-          "v3.1 · Finals timetable, live exam timers and checklists. Resume practice and flag questions for review.",
-          "٣.١ · جدول النهائيات ومؤقتات الاختبارات وقوائم المراجعة، مع استكمال التدريب وتحديد الأسئلة.",
-        ) +
-        "</p></details><details><summary>" +
+        "</summary>" + releaseHistory() +
+        "</details><details><summary>" +
         L("Install on iPhone", "التثبيت على آيفون") +
         "</summary><p>" +
         L(
