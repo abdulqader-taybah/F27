@@ -30,7 +30,7 @@ function dock(selected, community = false) {
           n = [0, 1, 7, 3, 6][i],
           a = n === selected ? ' class="here" aria-current="page"' : "";
         return i === 2 || community
-          ? `<a${a} href="${i === 2 ? "community.html" : "./#" + n}">${label}</a>`
+          ? `<a${a}${i===2&&classActivity.any()?" data-unread":""} href="${i === 2 ? "community.html" : "./#" + n}">${label}</a>`
           : `<button${a} onclick="go(${n})">${label}</button>`;
       })
       .join("") +
@@ -110,3 +110,82 @@ function translate(root) {
 words(
   "No class listed=لا توجد حصة مسجلة|Midyear reports=نتائج منتصف العام|Semester 2 begins=بداية الفصل الثاني|Last school day=آخر يوم دراسي|Quiz 3 reports=نتائج الاختبار الثالث|AI · Quiz 3=الذكاء الاصطناعي · اختبار ٣|Business · Quiz 3=إدارة الأعمال · اختبار ٣|History · Quiz 3=التاريخ · اختبار ٣|Tafsir · Quiz 3=التفسير · اختبار ٣|French · Quiz 3=الفرنسي · اختبار ٣|Qudrat · My exam=موعد القدرات|Tahsili · My exam=موعد التحصيلي|STEP · My exam=موعد ستيب|Tahsili · Window 1=التحصيلي · الفترة الأولى|Tahsili · Window 2=التحصيلي · الفترة الثانية|Announcements=الإعلانات|Share a resource=مشاركة ملف|CHANNELS=القنوات|Submit for review=إرسال للمراجعة|Post=نشر|Create poll=إنشاء تصويت|Nothing here yet.=لا توجد مشاركات بعد.|Send reply=إرسال الرد|Optional voting deadline (your device time)=نهاية التصويت اختيارية بتوقيت جهازك|Everyone in the class can see who voted for each option.=التصويت علني ويمكن للجميع معرفة من صوّت لكل خيار.|Announcements from your class moderators=إعلانات مشرفي الفصل|Share a senior memory. Only mention others with their permission. Posts remain until deleted.=شارك ذكرى التخرج واستأذن قبل ذكر الآخرين. تبقى المشاركات حتى حذفها.|Up to 10 MB · PDF, DOCX, PPTX or images. Approval required. Files expire 7 days after approval. Only share material you have permission to share.=الحد ١٠ ميجابايت للصور وملفات PDF وDOCX وPPTX. تحذف الملفات بعد أسبوع من الموافقة. شارك الملفات المسموح بها فقط.|Report=إبلاغ|Reply=رد|Edit=تعديل|Cancel=إلغاء|Close poll=إنهاء التصويت|Download=تنزيل|Approve=موافقة|Reject=رفض|Remove=إزالة|Create invitation=إنشاء دعوة|Waiting for approval=بانتظار الموافقة|Breaks & holidays=الإجازات والعطل|Opening hour unconfirmed=ساعة بدء التسجيل غير مؤكدة|Makkah & Jeddah · 2027=مكة وجدة · ٢٠٢٧|Makkah & Jeddah · Friday–Saturday weekends · Estimated from the regional calendar=مكة وجدة · عطلة الجمعة والسبت · تقدير حسب التقويم الإقليمي",
 );
+
+// Read markers belong to the signed-in member on this browser. Never persist file URLs.
+const classActivity = (() => {
+  let current, key, seen={}, unread=new Set(), fetching=false;
+  const day=86400000;
+  function load(){
+    try {seen=JSON.parse(localStorage.getItem(key)||"{}")||{}}catch{seen={}}
+  }
+  function save(){
+    try {localStorage.setItem(key,JSON.stringify(seen))}catch{}
+  }
+  function mark(el,on){
+    if(!el)return;
+    el.toggleAttribute('data-unread',on);
+    if(on)el.setAttribute('aria-description',document.documentElement.lang==='ar'?'نشاط جديد':'New activity');
+    else el.removeAttribute('aria-description');
+  }
+  function update(s,channel,section){
+    current=s;
+    unread.clear();
+    if(s?.me){
+      key='f27-seen-v1:'+s.me.id;
+      load();
+      const active=!document.hidden&&section&&(section==='Review'?'Review':section+':'+channel);
+      let changed=false;
+      const record=(group,time)=>{
+        if(!time||time<=(seen[group]||0))return;
+        if(active===group){seen[group]=time;changed=true}
+        else unread.add(group);
+      };
+      const latest={...s.latest};
+      if(channel)latest[channel]=(s.feed||[]).reduce((t,p)=>p.author!==s.me.id&&p.created_at>t?p.created_at:t,'');
+      for(const [c,t] of Object.entries(latest))record('Posts:'+c,Date.parse(t));
+      const queue=[];
+      for(const f of s.files||[]){
+        if(f.author===s.me.id||Date.parse(f.expires)<=Date.now())continue;
+        if(f.state==='approved')record('Resources:'+f.channel,Date.parse(f.expires)-7*day);
+        else if(f.state==='pending')queue.push(f);
+      }
+      if(s.me.role!=='student'){
+        queue.push(...(s.reports||[]).filter(r=>r.author!==s.me.id),...(s.requests||[]));
+        const ids=queue.map(r=>r.id).sort();
+        if(active==='Review'){
+          if(JSON.stringify(seen.queue)!==JSON.stringify(ids)){seen.queue=ids;changed=true}
+        }else if(ids.some(id=>!seen.queue?.includes(id)))unread.add('Review');
+      }
+      if(changed)save();
+    }
+    mark(document.querySelector('.dock a[href="community.html"]'),unread.size>0);
+  }
+  const has=(name,c)=>unread.has(name==='Review'?name:name+':'+c);
+  function fresh(id,time){
+    return !!current?.me&&time+day>Date.now()&&!seen.opened?.[id];
+  }
+  function open(id){
+    if(!current?.me)return;
+    load();
+    const items=seen.opened??={};
+    for(const [k,t] of Object.entries(items))if(t+day<Date.now())delete items[k];
+    items[id]=Date.now();save();
+  }
+  async function poll(){
+    if(document.hidden||fetching||!navigator.onLine)return;
+    fetching=true;
+    try{
+      const res=await fetch('/api/community',{method:'POST',headers:{'Content-Type':'application/json','X-F27':'1'},body:'{"action":"activity"}'});
+      if(res.ok)update(await res.json());
+      else if(res.status===401)update(null);
+    }catch{}finally{fetching=false}
+  }
+  if(!document.body.hasAttribute("data-community")&&document.querySelector('.dock')){
+    addEventListener('pageshow',poll);
+    document.addEventListener('visibilitychange',poll);
+    addEventListener('online',poll);
+    setInterval(()=>{if(current?.me)poll()},45000);
+    addEventListener('storage',e=>{if(e.key===key)update(current)});
+  }
+  return {update,has,mark,fresh,open,any:()=>unread.size>0};
+})();
