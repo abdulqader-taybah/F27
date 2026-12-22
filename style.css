@@ -935,3 +935,6 @@ dialog.file-viewer::backdrop{background:rgba(9,10,15,.82)}
 .release + .release{border-top:1px solid var(--line)}
 .release small{display:inline-block;margin-inline-start:8px;border-radius:20px;padding:3px 8px;background:var(--soft);color:var(--a);font-weight:650}
 .release p{margin:5px 0 0;line-height:1.5;color:var(--dim)}
+body[data-community] button[data-action=view][data-unread]::after{
+ top:-3px;inset-inline-end:-2px;width:10px;height:10px;z-index:1
+}

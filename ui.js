@@ -113,7 +113,7 @@ words(
 
 // Read markers belong to the signed-in member on this browser. Never persist file URLs.
 const classActivity = (() => {
-  let current, key, seen={}, unread=new Set(), fetching=false;
+  let current, key, seen={}, unread=new Set(), ownFiles=new Set(), fetching=false;
   const day=86400000;
   function load(){
     try {seen=JSON.parse(localStorage.getItem(key)||"{}")||{}}catch{seen={}}
@@ -130,6 +130,7 @@ const classActivity = (() => {
   function update(s,channel,section){
     current=s;
     unread.clear();
+    ownFiles.clear();
     if(s?.me){
       key='f27-seen-v1:'+s.me.id;
       load();
@@ -145,7 +146,17 @@ const classActivity = (() => {
       for(const [c,t] of Object.entries(latest))record('Posts:'+c,Date.parse(t));
       const queue=[];
       for(const f of s.files||[]){
-        if(f.author===s.me.id||Date.parse(f.expires)<=Date.now())continue;
+        if(Date.parse(f.expires)<=Date.now())continue;
+        // A newly approved upload is visible in Resources without notifying its author in the dock.
+        if(f.author===s.me.id){
+          const group='Resources:'+f.channel, stamp=Date.parse(f.expires)-7*day;
+          const own='mine:'+f.channel;
+          if(f.state==='approved'&&stamp>(seen[own]||0)){
+            if(active===group){seen[own]=stamp;changed=true}
+            else ownFiles.add(group);
+          }
+          continue;
+        }
         if(f.state==='approved')record('Resources:'+f.channel,Date.parse(f.expires)-7*day);
         else if(f.state==='pending')queue.push(f);
       }
@@ -160,7 +171,7 @@ const classActivity = (() => {
     }
     mark(document.querySelector('.dock a[href="community.html"]'),unread.size>0);
   }
-  const has=(name,c)=>unread.has(name==='Review'?name:name+':'+c);
+  const has=(name,c)=>unread.has(name==='Review'?name:name+':'+c)||ownFiles.has(name+':'+c);
   function fresh(id,time){
     return !!current?.me&&time+day>Date.now()&&!seen.opened?.[id];
   }

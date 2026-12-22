@@ -450,8 +450,11 @@ document.addEventListener("click", (e) => {
   let { action: a, id, choice } = target.dataset;
   if(a==="preview")return showFile(id);
   if(a==="download")return downloadFile(id);
-  if (a === "channel") return switchTo(id, "Posts");
-  if (a === "view") return switchTo(channel, id);
+  if (a === "channel") return switchTo(id, classActivity.has('Resources',id)&&!classActivity.has('Posts',id)?'Resources':'Posts');
+  if (a === "view") {
+    const destination=id==="Resources" ? unreadResources() : null;
+    return switchTo(destination||channel,id);
+  }
   let p = state.feed?.find((x) => x.id === id);
   if (a === "reply" || a === "cancel") {
     reply = a === "reply" ? p : null;
@@ -521,9 +524,13 @@ document.addEventListener("click", (e) => {
 // MEDIA
 const local=(en,ar)=>prefs.lang==='ar'?ar:en;
 words('Download=تنزيل|Report=إبلاغ|Approve=موافقة|Reject=رفض|Share a resource=مشاركة ملف|Nothing here yet.=لا يوجد شيء هنا بعد.');
+function unreadResources(){
+  if(classActivity.has('Resources',channel))return channel;
+  return state.channels.find(c=>classActivity.has('Resources',c));
+}
 function paintDots(){
   const any=c=>classActivity.has('Resources',c)||classActivity.has('Posts',c);
-  document.querySelectorAll('[data-action=view]').forEach(el=>classActivity.mark(el,classActivity.has(el.dataset.id,channel)));
+  document.querySelectorAll('[data-action=view]').forEach(el=>classActivity.mark(el,el.dataset.id==='Resources'?!!unreadResources():classActivity.has(el.dataset.id,channel)));
   document.querySelectorAll('[data-action=channel]').forEach(el=>classActivity.mark(el,any(el.dataset.id)));
   for(const o of $('#mobile').options){
     const label=(any(o.value)?'🔴 ':'')+(prefs.lang==='ar'?dict[o.value]||o.value:o.value);
