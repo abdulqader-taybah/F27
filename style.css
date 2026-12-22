@@ -893,3 +893,8 @@ dialog input[type=date],main input[type=date]{appearance:none;min-height:44px}
 .focus-pick{position:relative;isolation:isolate;overflow:hidden}
 .focus-pick:after{position:absolute;content:"";z-index:-1;inset-inline-end:-92px;top:-64px;width:208px;height:208px;border:1px solid #ffffff24;border-radius:50%;box-shadow:0 0 0 22px #ffffff0b,0 0 0 48px #ffffff0a,0 0 0 80px #ffffff08}
 .source-link a{margin:12px auto;background:transparent;font-size:13px;min-height:40px;padding:4px}
+.exam-files{margin:14px 0;border-block:1px solid currentColor;padding:10px 0}
+.exam-files summary{cursor:pointer;padding:5px 0}
+.exam-files .item{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;font-size:.9rem}
+.exam-files .item a{display:inline-flex;align-items:center;gap:4px;min-height:42px;padding:0 8px}
+.exam-files svg{width:14px;height:14px}

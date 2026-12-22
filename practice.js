@@ -1,7 +1,7 @@
 let academicTab=location.hash==="#9"?2:0, practiceRun=null;
 const practiceBank = id=>F27_PRACTICE.find(b=>b.id===id);
 // Changed history prompts must not inherit a grade for a different question.
-const practiceKey=(id,i)=>id+":"+(id==="history-3"&&[10,11,13,24].includes(i)?"rev2:":"")+i;
+const practiceKey=(id,i)=>id+":"+(id==="calc-final"&&[8,12].includes(i)?"rev2:":id==="history-3"&&[10,11,13,24].includes(i)?"rev2:":"")+i;
 const worksheetRanges={"history-3":[9,23],"tafsir-3":[10,50],"french-3":[10,60]};
 function sheetRef(b,i){
  const [first,count]=worksheetRanges[b.id], k=i-first;

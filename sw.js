@@ -1,4 +1,4 @@
-const key = "f27-shell-v3.1.0",
+const key = "f27-shell-v3.1.1",
   files = [
     "./",
     "index.html",
