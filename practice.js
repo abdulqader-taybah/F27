@@ -1,4 +1,4 @@
-let academicTab=0, practiceRun=null;
+let academicTab=location.hash==="#9"?2:0, practiceRun=null;
 const practiceBank = id=>F27_PRACTICE.find(b=>b.id===id);
 // Changed history prompts must not inherit a grade for a different question.
 const practiceKey=(id,i)=>id+":"+(id==="history-3"&&[10,11,13,24].includes(i)?"rev2:":"")+i;
@@ -38,9 +38,10 @@ function practiceStats(b){
 function practiceForDate(s){return F27_PRACTICE.find(b=>b.date===s);}
 function academicGo(tab=0){academicTab=tab;practiceRun=null;if($("dialog").open)$("dialog").close();go(9);}
 function academicShortcut(){
+ if(nextFinal()&&!events.some(e=>isQuiz(e)&&upcoming(e)))return card(revisionMeter()+btn(L("Review finals","مراجعة النهائيات")+icon("right"),"academicGo(2)","menu"));
  const i=events.findIndex(e=>isQuiz(e)&&upcoming(e)),e=events[i];
  const buttons=e?'<div class="row"><div class="grow"><b>'+esc(tr(e[1]))+'</b><p>'+fmt(e[0])+'</p></div>'+btn(L("Materials","المواد"),(quizMaterials[e[0]]?"materialSheet":"quizSheet")+"("+i+")","primary")+'</div>':'';
- return card('<div class="row">'+btn(icon("book")+L("Practice & finals","التدريب والنهائي"),"academicGo()","link")+btn(L("Study","مذاكرة"),"studyTab=0;go(5)","link")+'</div>'+buttons+(date<="2027-01-06"?'<p class="academic-note">'+L('English · Saleem requires worksheets through 31.','الإنجليزي · سليم طلب أوراق العمل حتى ورقة ٣١.')+'</p>':''));
+ return card('<div class="row">'+btn(icon("book")+L("Practice & finals","التدريب والنهائي"),"academicGo()","link")+btn(L("Study","مذاكرة"),"studyTab=0;go(5)","link")+'</div>'+buttons+(date<="2027-01-06"?'<p class="academic-note">'+L('English · Homework · Submit through worksheet 31.','الإنجليزي · واجب تسليم الأوراق حتى ٣١.')+'</p>':''));
 }
 const originalLengths={"history-3":9,"tafsir-3":10,"french-3":10};
 function practiceGroup(b,i){return i<(originalLengths[b.id]||0)?L("Extra practice","تدريب إضافي"):b.questions[i][0];}
@@ -48,16 +49,16 @@ function shuffled(values){const a=[...values];for(let i=a.length-1;i>0;i--){cons
 function startPractice(id,onlyMistakes=false,group=-1,worksheet=!onlyMistakes&&group===-1){
  const b=practiceBank(id);if(!b)return;
  const groups=[...new Set(b.questions.map((_,i)=>practiceGroup(b,i)))];
- const [first,count]=worksheetRanges[id];
- const indices=worksheet?Array.from({length:count},(_,i)=>first+i):shuffled(b.questions.map((_,i)=>i).filter(i=>(group<0||practiceGroup(b,i)===groups[group])&&(!onlyMistakes||practiceAnswers()[practiceKey(id,i)]&&practiceAnswers()[practiceKey(id,i)].choice!==b.questions[i][3])));
+ const [first,count]=worksheetRanges[id]||[0,b.questions.length];if(b.final)worksheet=false;
+ const indices=worksheet?Array.from({length:count},(_,i)=>first+i):shuffled(b.questions.map((_,i)=>i).filter(i=>(group===-2?data.flags?.[practiceKey(id,i)]:(group<0||practiceGroup(b,i)===groups[group]))&&(!onlyMistakes||practiceAnswers()[practiceKey(id,i)]&&practiceAnswers()[practiceKey(id,i)].choice!==b.questions[i][3])));
  if(!indices.length)return;
  practiceRun={id,worksheet,indices,index:0,chosen:null,correct:0,done:false,order:{}};
- academicTab=0;scrollTo(0,0);if($("dialog").open)$("dialog").close();if(page!==9)go(9);else render();
+ storeRun();academicTab=0;scrollTo(0,0);if($("dialog").open)$("dialog").close();if(page!==9)go(9);else render();
 }
 function choosePractice(i){
  const r=practiceRun,b=r&&practiceBank(r.id);if(!r||r.done||r.chosen!==null||!b)return;
  const index=r.indices[r.index],q=b.questions[index];if(!Number.isInteger(i)||i<0||i>=q[2].length)return;
- r.chosen=i;r.correct+=Number(i===q[3]);practiceAnswers()[practiceKey(r.id,index)]={choice:i};save();render(false);
+ r.chosen=i;r.correct+=Number(i===q[3]);practiceAnswers()[practiceKey(r.id,index)]={choice:i};storeRun();render(false);
 }
 function practiceTextChoice(){
  const r=practiceRun,b=r&&practiceBank(r.id);
@@ -68,42 +69,40 @@ function practiceTextChoice(){
  const good=[q[2][0],...(q[6]||[])].some(t=>norm(t)===norm(v));
  choosePractice(good?0:1);
 }
-function nextPractice(){const r=practiceRun;if(!r||r.chosen===null||r.done)return;if(++r.index>=r.indices.length)r.done=true;else r.chosen=null;scrollTo(0,0);render(false);}
+function nextPractice(){const r=practiceRun;if(!r||r.chosen===null||r.done)return;if(++r.index>=r.indices.length)r.done=true;else r.chosen=null;storeRun();scrollTo(0,0);render(false);}
 function practiceProgress(p){return '<div class="academic-progress" role="progressbar" aria-valuenow="'+p+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+p+'%"></i></div>';}
 function bankCard(b){
  const s=practiceStats(b),i=events.findIndex(e=>e[0]===b.date&&isQuiz(e));
+ if(b.final)return finalBankCard(b);
  return card(heading(esc(tr(b.title)),'<span class="tag">'+fmt(b.date)+'</span>')+
  '<div class="row"><p>'+L("Readiness","الاستعداد")+'</p><b>'+s.p+'%</b></div>'+practiceProgress(s.p)+
  '<p>'+L(s.correct+' correct · '+(s.tried-s.correct)+' missed · '+(s.n-s.tried)+' unseen',s.correct+' صحيحة · '+(s.tried-s.correct)+' أخطاء · '+(s.n-s.tried)+' متبقية')+'</p>'+
- '<div class="v3links">'+btn(L("Worksheet · ","الورقة · ")+worksheetRanges[b.id][1],"startPractice('"+b.id+"')","primary")+(i>=0?btn(L("Original files","الملفات الأصلية"),"materialSheet("+i+")"):"")+'</div>'+
+ resumeButton(b)+'<div class="v3links">'+btn(L("Worksheet · ","الورقة · ")+worksheetRanges[b.id][1],"startPractice('"+b.id+"')","primary")+(i>=0?btn(L("Original files","الملفات الأصلية"),"materialSheet("+i+")"):"")+'</div>'+
  '<details class="bank-detail"><summary>'+L('By topic','حسب الموضوع')+'</summary>'+btn(L('Mixed practice with extras','تدريب عشوائي مع الإضافات'),"startPractice('"+b.id+"',false,-1,false)", 'link')+heatmap(b)+(b.note?'<p>'+esc(L(b.note,b.id==='history-3'?'الحل من نموذج منشور مطابق، وليس من المعلم. راجع ص ٧ مع معلمك.':'اعتمدنا حلول المعلم للأوراق ٩–١٢، وإجابات الورقة ١٣ مستنتجة.'))+'</p>':'')+'</details>');
 }
 function practiceView(){
- const r=practiceRun;if(!r)return '<p class="practice-caption">'+L("Worksheet mode follows the original order with reworded questions. Mixed practice is under By topic.","الأسئلة بصياغة جديدة وبترتيب الورقة الأصلية. للتدريب العشوائي اختر حسب الموضوع.")+'</p>'+F27_PRACTICE.map(bankCard).join("");
+ const r=practiceRun;if(!r)return '<p class="practice-caption">'+L("Finals sets are original skill drills. Quiz worksheets follow the source order with reworded questions.","تدريبات النهائي مبدئية. أوراق الاختبارات القصيرة مرتبة حسب الأصل بصياغة جديدة.")+'</p>'+[...F27_PRACTICE].sort((a,b)=>Number(a.date<date)-Number(b.date<date)||a.date.localeCompare(b.date)).map(bankCard).join("");
  const b=practiceBank(r.id);
  if(r.done)return card(heading(L("Practice complete","انتهى التدريب"))+'<h1>'+r.correct+' / '+r.indices.length+'</h1><p>'+L("Review your missed questions in the mistake book.","راجع الأسئلة الخاطئة في دفتر الأخطاء.")+'</p>'+practiceProgress(practiceStats(b).p)+'<p>'+L("Readiness","الاستعداد")+' · '+practiceStats(b).p+'%</p>'+heatmap(b)+'<div class=actions>'+btn(L("Mistake book","دفتر الأخطاء"),"academicGo(1)","primary")+btn(L("All practice","كل التدريبات"),"academicGo(0)")+'</div>');
  const qi=r.indices[r.index],q=b.questions[qi];
  const matching=r.worksheet&&b.id==="french-3"&&qi>=55;
  const set=matching?(qi<65?[55,56,57,58,59,60,61,62,63,64]:[67,68,65,69,66]):[];
  const order=r.order[qi]??=(r.worksheet?worksheetOrder(b,qi):q[5]==="text"?[0,1]:shuffled(q[2].map((_,i)=>i)));
+ if(!data.runs?.[r.id]?.order?.[qi])storeRun();
  const options=q[5]==="text"?(r.chosen===null?'<form class="practice-text" onsubmit="event.preventDefault();practiceTextChoice()"><input id="practiceText" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="'+L("Type your answer","اكتب إجابتك")+'" required><button class="primary">'+L("Check answer","تحقق")+'</button></form>':'<p>'+L("Correct answer: ","الإجابة الصحيحة: ")+esc(q[2][0])+'</p>') : matching?set.map((j,k)=>{
  const choice=j===qi?0:1;
  return '<button class="academic-option '+(r.chosen===null?'':j===qi?'correct':r.matchPick===k?'incorrect':'')+'" '+(r.chosen!==null?'disabled':'onclick="practiceRun.matchPick='+k+';choosePractice('+choice+')"')+'>'+String.fromCharCode(65+k)+') '+esc(b.questions[j][2][0])+'</button>';
  }).join(''):order.map(i=>'<button dir="auto" class="academic-option '+(r.chosen!==null?(i===q[3]?'correct':i===r.chosen?'incorrect':''):'')+'" '+(r.chosen!==null?'disabled':'onclick="choosePractice('+i+')"')+'>'+esc(q[2][i])+'</button>').join("");
- return card(heading(tr(b.title),btn(L("Exit","خروج"),"academicGo(0)","link"))+'<p>'+esc(q[0])+(r.worksheet?' · '+sheetRef(b,qi):'')+' · '+(r.index+1)+' / '+r.indices.length+'</p>'+practiceProgress(Math.round(r.index/r.indices.length*100))+'<h2 dir=auto class=academic-question>'+esc(q[1])+'</h2>'+options+originalFor(b,qi)+(r.chosen!==null?'<div class="academic-feedback" role="status"><b>'+L(r.chosen===q[3]?"Correct":"Not quite",r.chosen===q[3]?"صحيح":"غير صحيح")+'</b><p>'+esc(q[4])+'</p></div>'+btn(L(r.index===r.indices.length-1?"Finish":"Next",r.index===r.indices.length-1?"إنهاء":"التالي"),"nextPractice()","primary"):""));
+ return card(heading(tr(b.title),btn(L("Exit","خروج"),"academicGo(0)","link"))+'<p>'+esc(q[0])+(r.worksheet?' · '+sheetRef(b,qi):'')+' · '+(r.index+1)+' / '+r.indices.length+'</p>'+practiceProgress(Math.round(r.index/r.indices.length*100))+btn(data.flags?.[practiceKey(b.id,qi)]?L('★ Marked for review','★ محدد للمراجعة'):L('☆ Mark for review','☆ حدد للمراجعة'),'markReview()','link')+'<h2 dir=auto class=academic-question>'+esc(q[1])+'</h2>'+options+originalFor(b,qi)+(r.chosen!==null?'<div class="academic-feedback" role="status"><b>'+L(r.chosen===q[3]?"Correct":"Not quite",r.chosen===q[3]?"صحيح":"غير صحيح")+'</b><p>'+esc(q[4])+'</p></div>'+btn(L(r.index===r.indices.length-1?"Finish":"Next",r.index===r.indices.length-1?"إنهاء":"التالي"),"nextPractice()","primary"):""));
 }
 function mistakeBook(){
  let count=0;const cards=F27_PRACTICE.map(b=>{
  const missed=b.questions.map((q,i)=>({q,i})).filter(({q,i})=>practiceAnswers()[practiceKey(b.id,i)]&&practiceAnswers()[practiceKey(b.id,i)].choice!==q[3]);count+=missed.length;
  return missed.length?card(heading(tr(b.title),btn(L("Retry mistakes","أعد المحاولة"),"startPractice('"+b.id+"',true)","primary"))+missed.map(({q,i})=>'<div class="academic-mistake"><b>'+esc(q[1])+'</b><p>'+L("Correct answer: ","الإجابة الصحيحة: ")+esc(q[2][q[3]])+'</p><p>'+esc(q[4])+'</p></div>').join("")):"";
  }).join("");
- return count?cards:card('<h3>'+L("No unresolved mistakes","لا أخطاء حالياً")+'</h3><p>'+L("Missed practice questions appear here. Correct them to clear them.","تظهر الأسئلة الخاطئة هنا حتى تجيب عنها بشكل صحيح.")+'</p>'+btn(L("Start practice","ابدأ التدريب"),"academicGo(0)","primary"));
+ return savedQuestions()+(count?cards:card('<h3>'+L("No unresolved mistakes","لا أخطاء حالياً")+'</h3><p>'+L("Missed practice questions appear here. Correct them to clear them.","تظهر الأسئلة الخاطئة هنا حتى تجيب عنها بشكل صحيح.")+'</p>'+btn(L("Start practice","ابدأ التدريب"),"academicGo(0)","primary")));
 }
 function finalCheck(id,value){(data.finalChecks??={})[id]=value;save();render(false);}
-function finalsView(){
- const f=F27_FINALS[0], all=f.chapters.flatMap(c=>c[1]), checks=data.finalChecks||{}, n=all.filter(l=>checks[f.id+"-"+l]).length;
- return finalDatesView()+card(heading(tr(f.title),'<span class=tag>'+n+'/'+all.length+'</span>')+practiceProgress(Math.round(n/all.length*100))+'<p>'+L("Confirmed syllabus · teacher-provided lesson numbers.","الدروس المحددة من المعلم.")+'</p>'+f.chapters.map(([ch,lessons])=>'<h3>'+L("Chapter ","الفصل ")+ch+'</h3><div class="academic-lessons">'+lessons.map(l=>'<label class="item"><input type=checkbox '+(checks[f.id+"-"+l]?'checked':'')+' onchange="finalCheck(\''+f.id+'-'+l+'\',this.checked)"> <span>'+L("Lesson ","الدرس ")+l+'</span></label>').join("")+'</div>').join("")+'<p>'+L("A targeted practice test will be added after the lesson content is available.","سيضاف تدريب مخصص بعد توفر محتوى الدروس.")+'</p>')+card(heading(L("English","الإنجليزي"))+'<p>'+L("Saleem wants worksheets through Worksheet 31.","سليم طلب أوراق العمل حتى ورقة ٣١.")+'</p>');
-}
 function academicPage(){
  return '<div class="academic-tabs actions">'+[L("Practice","التدريب"),L("Mistake book","دفتر الأخطاء"),L("Finals","النهائي")].map((t,i)=>btn(t,"academicGo("+i+")",academicTab===i?"primary":"")).join("")+'</div>'+[practiceView,mistakeBook,finalsView][academicTab]();
 }

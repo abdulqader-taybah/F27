@@ -65,7 +65,12 @@ const  subjects = [
       "Livre 4 · Unit 3 lessons 1–2 and Unit 4 lesson 1 · pp. 28–39 · WS 13–15",
     ],
     ["2026-12-24", "Quiz 3 reports"],
-    ["2027-01-03", "Final exams", "January 3–6"],
+    ["2026-12-31","Calculus · Final","Final",450,600,1],
+    ["2027-01-03","Physics · Final","Final",450,570,10],
+    ["2027-01-03","Arabic · Final","Final",585,705,11],
+    ["2027-01-04","English Literature · Final","Final",450,600,0],
+    ["2027-01-05","Advanced Biology · Final","Final",450,570,7],
+    ["2027-01-06","Chemistry · Final","Final",450,570,5],
     ["2027-01-07", "Midyear reports"],
     ["2027-01-17", "Semester 2 begins"],
     [
@@ -102,8 +107,11 @@ export function due(device,now,announcements=[]){
   if(title.includes('· Quiz ')){
    notice('quizzes','quiz-eve:'+date,dayBefore(date),19*60,'Quiz tomorrow',title,'اختبار غداً',title,'/#1');
    notice('quizzes','quiz-am:'+date,date,6*60+30,'Quiz today',title+' · 12:53 PM','اختبار اليوم',title+' · ١٢:٥٣','/#1');
-  }else if(title==='Final exams'){
-   notice('quizzes','finals:'+date,dayBefore(date),19*60,'Final exams tomorrow',desc,'الاختبارات النهائية غداً',desc,'/#1');
+  }else if(desc==='Final'&&events.find(e=>e[0]===date&&e[2]==='Final')[1]===title){
+   const exams=events.filter(e=>e[0]===date&&e[2]==='Final');
+   const body=exams.map(e=>e[1].split(' ·')[0]+' '+Math.floor(e[3]/60)+':'+String(e[3]%60).padStart(2,'0')).join(' · ');
+   notice('quizzes','finals-eve:'+date,dayBefore(date),1140,'Finals tomorrow',body,'اختبارات الغد',body,'/#9');
+   notice('quizzes','finals-am:'+date,date,390,'Arrive by 7:00 AM',body,'الحضور ٧ صباحا',body,'/#9');
   }else if(title.includes('registration')||title.includes('Tahsili · Window')){
    const label=title+(desc?' · '+desc:'');
    notice('exams','exam-eve:'+date+title,dayBefore(date),19*60,'Tahsili reminder',label,'تذكير التحصيلي',label,'/#3');
@@ -117,7 +125,7 @@ export function due(device,now,announcements=[]){
   notice('exams','booked-week:'+name+date,dayBefore(date,7),19*60,'Your '+name+' exam is in one week','Open F27 to review your study plan.','اختبار '+name+' بعد أسبوع','راجع خطتك في F27.','/#3');
   notice('exams','booked-eve:'+name+date,dayBefore(date),19*60,'Your '+name+' exam is tomorrow','Check your booking details and get ready.','اختبار '+name+' غداً','راجع تفاصيل الحجز واستعد.','/#3');
  }
- const school=wd<5&&d>='2026-08-30'&&d<'2027-07-02'&&!(d>='2027-01-03'&&d<='2027-01-06')&&!breaks.some(([a,b])=>d>=a&&d<=b);
+ const school=wd<5&&d>='2026-08-30'&&d<'2027-07-02'&&!events.some(e=>e[0]===d&&e[2]==='Final')&&!breaks.some(([a,b])=>d>=a&&d<=b);
  if(school&&p.periods){
   if(wd===1)notice('periods','assembly:'+d,d,375,'Monday assembly','Assembly begins at 7:15 AM.','طابور الاثنين','يبدأ الطابور ٧:١٥ صباحاً.','/#0');
   const quiz=events.find(([date,title])=>date===d&&title.includes('· Quiz '));

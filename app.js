@@ -82,7 +82,12 @@ const $ = (s) => document.querySelector(s),
       "Livre 4 · Unit 3 lessons 1–2 and Unit 4 lesson 1 · pp. 28–39 · WS 13–15",
     ],
     ["2026-12-24", "Quiz 3 reports"],
-    ["2027-01-03", "Final exams", "January 3–6"],
+    ["2026-12-31","Calculus · Final","Final",450,600,1],
+    ["2027-01-03","Physics · Final","Final",450,570,10],
+    ["2027-01-03","Arabic · Final","Final",585,705,11],
+    ["2027-01-04","English Literature · Final","Final",450,600,0],
+    ["2027-01-05","Advanced Biology · Final","Final",450,570,7],
+    ["2027-01-06","Chemistry · Final","Final",450,570,5],
     ["2027-01-07", "Midyear reports"],
     ["2027-01-17", "Semester 2 begins"],
     [
@@ -309,7 +314,7 @@ function update() {
   wd = now.getUTCDay();
   min = now.getUTCHours() * 60 + now.getUTCMinutes();
   reason = off(date);
-  if (date >= "2027-01-03" && date <= "2027-01-06") reason = "Final exams";
+  if (finals(date)) reason = "Final exams";
   live = reason ? -1 : bells.findIndex(([a, b]) => a <= min && min < b);
   nextDate = date;
   while (
@@ -321,7 +326,7 @@ function update() {
     live >= 0 ? wd : nextDate >= "2027-07-02" ? 0 : dt(nextDate).getUTCDay();
   all = [
     ...events,
-    ...personalFinals().map(([i,d])=>[d,tr(subjects[i])+L(" · Final"," · نهائي"),"Final"]),
+    ...personalFinals().filter(([i])=>!finalEvents().some(e=>e[5]===+i)).map(([i,d])=>[d,tr(subjects[i])+L(" · Final"," · نهائي"),"Final"]),
     ...tests.flatMap((x) =>
       data.plans[x]?.date && data.plans[x].status !== "Completed"
         ? [[data.plans[x].date, x + " · My exam"]]
@@ -375,6 +380,7 @@ const btn = (t, f, c = "") =>
 function upcoming(event) {
   const [s, title, category] = event;
   if (s !== date) return s > date;
+  if(category==="Final"&&event[4])return min<event[4];
   // All school quizzes end at 1:30 PM Makkah time, just before prayer.
   const quiz =
     category === "Quiz" ||
@@ -392,7 +398,7 @@ function agenda(list) {
           "</small>" +
           Number(s.slice(-2)) +
           "</div><div class=grow><b>" +
-          (isQuiz(event)
+          (event[4]&&event[2]==="Final"?btn(examName(event)+icon("right"),"showFinal("+finalEvents().indexOf(event)+")","link"):isQuiz(event)
             ? btn(
                 esc(t) + icon("right"),
                 "quizSheet(" + events.indexOf(event) + ")",
@@ -401,7 +407,7 @@ function agenda(list) {
             : esc(tr(t))) +
           "</b><p>" +
           esc(
-            m ||
+            event[4]&&m==="Final"?examTime(event):m ||
               fmt(s, {
                 weekday: "long",
                 year: "numeric",
@@ -916,7 +922,7 @@ const ar = () => data.lang === "ar",
   tr = (s) => (ar() && Object.hasOwn(dict, s) ? dict[s] : s);
 const plus = (s, n) => iso(new Date(+dt(s) + 86400000 * n)),
   diff = (s) => Math.round((dt(s) - dt(date)) / 86400000);
-const finals = (s) => s >= "2027-01-03" && s <= "2027-01-06";
+const finals = (s) => finalEvents().some(e=>e[0]===s);
 const isQuiz = (e) => events.includes(e) && / · Quiz [0-9]+$/.test(e[1]);
 const quizFor = (s) => events.find((e) => e[0] === s && isQuiz(e));
 const subject = (s, n) =>
@@ -962,6 +968,7 @@ function route() {
 }
 window.onpopstate = route;
 function hero() {
+  const examHero=finalHome();if(examHero)return examHero;
   let cur = bells[live],
     next = reason ? null : bells.find((b) => b[0] > min),
     n = cur?.[2],
@@ -1101,7 +1108,7 @@ function carousel() {
             pin = idOf(e) === data.pin;
           let value =
             days || ((at || isQuiz(e)) && mins > 0 ? mins : tr("Today"));
-          return `<div class=slide><button class=bare aria-label="${pin ? "Unpin" : "Pin"}" aria-pressed="${pin}" onclick="pinSlide(${j})">${icon("pin")}</button><div class=grow><b>${isQuiz(e) ? btn(esc(t) + icon("right"), "quizSheet(" + events.indexOf(e) + ")", "link") : esc(tr(t))}</b><p>${fmt(s, { weekday: "short", day: "numeric", month: "short" })}${at ? " · " + time(at) : ""}</p></div><div class=tile>${!days && typeof value === "number" && value >= 60 ? Math.floor(value / 60) + ":" + pad(value % 60) : value}<small>${days ? L(days === 1 ? "day" : "days", "يوم") : typeof value === "number" ? (value >= 60 ? L("hr : min", "ساعة : دقيقة") : L("min", "دقيقة")) : ""}</small></div></div>`;
+          return `<div class=slide><button class=bare aria-label="${pin ? "Unpin" : "Pin"}" aria-pressed="${pin}" onclick="pinSlide(${j})">${icon("pin")}</button><div class=grow><b>${e[2]==="Final"&&e[4]?btn(examName(e)+icon("right"),"showFinal("+finalEvents().indexOf(e)+")","link"):isQuiz(e) ? btn(esc(t) + icon("right"), "quizSheet(" + events.indexOf(e) + ")", "link") : esc(tr(t))}</b><p>${fmt(s, { weekday: "short", day: "numeric", month: "short" })}${at ? " · " + time(at) : ""}</p></div><div class=tile>${!days && typeof value === "number" && value >= 60 ? Math.floor(value / 60) + ":" + pad(value % 60) : value}<small>${days ? L(days === 1 ? "day" : "days", "يوم") : typeof value === "number" ? (value >= 60 ? L("hr : min", "ساعة : دقيقة") : L("min", "دقيقة")) : ""}</small></div></div>`;
         })
         .join(
           "",
@@ -1247,7 +1254,7 @@ function schedule() {
     card(
       heading(days[day], "<span class=tag>" + fmt(s) + "</span>") +
         (off(s) || finals(s)
-          ? empty(tr(off(s) || "Final exams"))
+          ? finals(s)?finalEvents().map((e,i)=>e[0]===s?btn(examName(e)+" · "+examTime(e),"showFinal("+i+")","menu"):"").join(""):empty(tr(off(s)))
           : bells
               .map(([a, b, n], i) => {
                 let q = n === 8 && quizFor(s),
@@ -1481,8 +1488,8 @@ function more() {
         L("What’s new in F27", "الجديد في F27") +
         "</summary><p>" +
         L(
-          "v3.0 · Smart Study, topic progress and finals countdowns. Plus the Senior Board, new themes, widgets, reminders and offline access.",
-          "٣.٠ · مذاكرة ذكية وتقدم المواضيع وعد تنازلي للنهائيات، مع لوحة التخرج وثيمات وويدجت وتنبيهات ودعم أوسع دون إنترنت.",
+          "v3.1 · Finals timetable, live exam timers and checklists. Resume practice and flag questions for review.",
+          "٣.١ · جدول النهائيات ومؤقتات الاختبارات وقوائم المراجعة، مع استكمال التدريب وتحديد الأسئلة.",
         ) +
         "</p></details><details><summary>" +
         L("Install on iPhone", "التثبيت على آيفون") +
@@ -1712,6 +1719,7 @@ function render(animate = true) {
   tick();
 }
 function tick() {
+  const fc=$("#finalClock");if(fc)fc.textContent=duration(Math.max(0,(+fc.dataset.end-min)*60-now.getUTCSeconds()));
   if ($("#clock"))
     $("#clock").textContent = duration(
       Math.max(
@@ -1756,6 +1764,7 @@ words(
   "Quantitative=كمي|Verbal=لفظي|Biology=الأحياء|Math=الرياضيات|Reading=القراءة|Grammar=القواعد|Listening=الاستماع|Writing=الكتابة|Midyear break=إجازة منتصف العام|National Day=اليوم الوطني|Autumn break=إجازة الخريف|Founding Day=يوم التأسيس|Eid al-Fitr=عيد الفطر|Eid al-Adha=عيد الأضحى|Calendar →=التقويم ←|Breaks & holidays=الإجازات|View all 12 months=عرض جميع الشهور|School year · 2026–27=السنة الدراسية ٢٠٢٦–٢٠٢٧|25 min=٢٥ دقيقة|50 min=٥٠ دقيقة|5 min break=استراحة ٥ دقائق|Enter one overall grade per subject. Each subject counts equally. Saving again replaces its grade.=أدخل درجة واحدة لكل مادة. جميع المواد بنفس الوزن. الحفظ يحدث الدرجة.|Set your university’s weights. The values below are an example.=أدخل أوزان جامعتك. القيم أدناه مثال.|موزونة · Weighted score=النسبة الموزونة",
 );
 words("History textbook · pp. 28–34 · Credits to Qusay=كتاب التاريخ · ص ٢٨–٣٤ · شكرًا لقصي|Page guide & summary=دليل الصفحات والملخص|History practice packet=تدريبات التاريخ|French · Quiz 3 Revision=مراجعة الاختبار الثالث للفرنسية|Tahsili dates=مواعيد التحصيلي|Attempt history=سجل المحاولات|Log score=سجّل الدرجة|Taken=التاريخ|Practice=تدريب|Official=رسمي|Exam date=تاريخ الاختبار|Daily goal=الهدف اليومي|Target %=الدرجة المستهدفة ٪|Registration=التسجيل|Planning=تخطيط|Booked=محجوز|Completed=مكتمل|Grade=درجة|Save plan=حفظ الخطة|New note=ملاحظة جديدة|School revision=مراجعة المدرسة|Final exams=الاختبارات النهائية|Year progress=تقدم السنة|Close=إغلاق|Calculus=التفاضل والتكامل|History · Quiz 3=التاريخ · الاختبار الثالث|Tafsir · Quiz 3=التفسير · الاختبار الثالث|French · Quiz 3=الفرنسي · الاختبار الثالث|Tahsili registration=التسجيل في التحصيلي|Save=حفظ|Score %=الدرجة ٪|Attempt=المحاولة|Subject=المادة|Settings=الإعدادات|Export backup=تصدير نسخة احتياطية|Display name=اسم العرض|Restore backup=استعادة نسخة احتياطية|Delete=حذف|Today=اليوم");
+initFinalBanks();
 route();
 setInterval(refresh, 1000);
 document.addEventListener("visibilitychange", () => {

@@ -56,8 +56,8 @@ function saveFinal(e){
  save();render(false);
 }
 function finalDatesView(){
- return card(heading(L('Final exams','الاختبارات النهائية'),'<span class="tag">'+L('Jan 3–6','٣–٦ يناير')+'</span>')+
- '<p>'+L('Add your own dates until the school timetable arrives.','أضف مواعيدك لحين صدور جدول المدرسة.')+'</p>'+
+ return card(heading(L('Final exams','الاختبارات النهائية'),'<span class="tag">'+L('Dec 31 – Jan 6','٣١ ديسمبر – ٦ يناير')+'</span>')+
+ '<p>'+L('Official finals take priority over personal dates.','الأولوية للجدول الرسمي.')+'</p>'+
  personalFinals().map(([i,d])=>'<div class="item"><div class="grow"><b>'+tr(subjects[i])+'</b><p>'+fmt(d)+'</p></div><b>'+(diff(d)<0?L('Past','انتهى'):diff(d)===0?tr('Today'):diff(d)+L('d',' يوم'))+'</b>'+btn(L('Remove','حذف'),'delete data.finalDates['+(+i)+'];save();render(false)','link')+'</div>').join('')+
  '<details><summary>'+L('Set a final date','حدد موعد اختبار')+'</summary><form onsubmit="saveFinal(event)"><label>'+tr('Subject')+'<select name="subject">'+subjects.map((t,i)=>'<option value="'+i+'">'+tr(t)+'</option>').join('')+'</select></label>'+field(L('Exam date','تاريخ الاختبار'),'day','date','','required min=2026-08-30 max=2027-07-01')+'<button class="primary">'+tr('Save')+'</button></form></details>');
 }
@@ -67,6 +67,7 @@ function scoreBreakdown(r){
  return parts.length?'<br>'+parts.join(' · '):'';
 }
 function originalFor(b,i){
+ if(b.final)return "";
  const files=quizMaterials[b.date], group=topicRows(b).find(r=>r.label===practiceGroup(b,i));
  if(!files||!group?.g)return "";
  let index=0, suffix="",label=L("Original worksheet","ورقة العمل الأصلية");

@@ -1,4 +1,4 @@
-const key = "f27-shell-v3.0.2",
+const key = "f27-shell-v3.1.0",
   files = [
     "./",
     "index.html",
@@ -9,7 +9,7 @@ const key = "f27-shell-v3.0.2",
     "practice-data.js",
     "history-revision.html",
     "practice.js",
-    "study.js",
+    "study.js","finals.js","final-practice.js","finals.pdf",
     "business-solved.html",
     "seniors/alharbi.webp",
     "seniors/alkurbi.webp",
@@ -73,7 +73,7 @@ self.onfetch = (e) => {
   );
 };
 
-const allowedRoutes=new Set(["/#0","/#1","/#3","/community.html"]);
+const allowedRoutes=new Set(["/#0","/#1","/#3","/#9","/community.html"]);
 self.addEventListener("push",event=>{
  let p={};try{p=event.data?.json()||{}}catch{}
  const title=typeof p.title==="string"?p.title.slice(0,100):"F27";
