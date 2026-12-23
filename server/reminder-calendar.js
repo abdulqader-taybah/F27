@@ -131,6 +131,10 @@ export function due(device,now,announcements=[]){
   const quiz=events.find(([date,title])=>date===d&&title.includes('· Quiz '));
   for(const [start,end,period] of bells){
    if(period==='Assembly')continue;
+   if(d==='2026-12-23'&&(period===1||period===3)){
+    notice('periods','period:'+d+':'+start,d,start,period===1?'Calculus':'PE · Football',period===1?'PE moves to third period today.':'Football with the Arabic teacher. The PE teacher is absent.',period===1?'التفاضل والتكامل':'رياضة · كرة قدم',period===1?'الرياضة الحصة الثالثة اليوم.':'كرة قدم مع معلم اللغة العربية لغياب معلم الرياضة.','/#0');
+    continue;
+   }
    const label=period===8&&quiz?quiz[1]:typeof period==='string'?period:subjects[week[wd]?.[period-1]];
    if(!label)continue;
    notice('periods','period:'+d+':'+start,d,start,label,'Now on the school timetable.','الجدول المدرسي',label,'/#0');

@@ -36,7 +36,7 @@ const F27_PRACTICE = [
  ["Couleurs","Choisis la bonne expression.",["des sacs orange","des sacs oranges","des sacs orangers"],0,"Orange as a color adjective is generally invariable."]
  ]}
 ];
-const F27_FINALS = [{id:"calc",title:"Calculus",chapters:[["2",["2.2","2.4","2.5","2.6"]],["3",["3.2","3.3","3.4","3.5","3.6","3.7"]],["4",["4.1","4.2","4.3"]]]}];
+const F27_FINALS = [{id:"calc",title:"Calculus",chapters:[["2",["2.2","2.4","2.5","2.6"]],["3",["3.2","3.3","3.4","3.5","3.6","3.7"]],["4",["4.1","4.3","4.4"]]]}];
 
 // Preserve the original question indices so existing student progress stays valid.
 // Additional items use new indices. Prompts are independently phrased from the listed sources.

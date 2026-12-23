@@ -925,7 +925,11 @@ const plus = (s, n) => iso(new Date(+dt(s) + 86400000 * n)),
 const finals = (s) => finalEvents().some(e=>e[0]===s);
 const isQuiz = (e) => events.includes(e) && / · Quiz [0-9]+$/.test(e[1]);
 const quizFor = (s) => events.find((e) => e[0] === s && isQuiz(e));
+const footballDay = "2026-12-23";
+const footballNote = () => L("PE teacher absent · Football with the Arabic teacher","معلم الرياضة غائب · كرة قدم مع معلم اللغة العربية");
 const subject = (s, n) =>
+  s === footballDay && n === 1 ? tr("Calculus") :
+  s === footballDay && n === 3 ? L("PE · Football","رياضة · كرة قدم") :
   n === 8 && quizFor(s) ? tr(quizFor(s)[1]) : tr(name(dt(s).getUTCDay(), n));
 const period = (n) =>
   typeof n === "number" ? L("Period ", "الحصة ") + n : tr(n);
@@ -1019,6 +1023,7 @@ function hero() {
  ${cur || (next && (next[2] !== "Assembly" || next[0] - min <= 60)) ? `<div class="split"><b class="clock" id="clock"></b><p>${tr(cur ? "Time left" : "Starts in")}</p></div>` : ""}
  ${cur ? `<progress aria-label="School day" max="385" value="${min - 435}"></progress>` : ""}
  ${nextText ? `<div class="row next"><div><p>${next && cur ? "Up next" : cur ? fmt(nextDate, { weekday: "long" }) : period(1)}</p><b>${nextText}</b></div><bdi>${time(next && cur ? next[0] : 450)}</bdi></div>` : ""}</section>` +
+    (date===footballDay && min<587 ? card("<b>"+L("Today only · Calculus first, PE third","اليوم فقط · التفاضل أول حصة والرياضة الثالثة")+"</b><p>"+footballNote()+"</p>"):"")+
     (alert
       ? card(
           "<b>" +
@@ -1259,7 +1264,7 @@ function schedule() {
               .map(([a, b, n], i) => {
                 let q = n === 8 && quizFor(s),
                   now = s === date && live === i;
-                return `<div class="item ${now ? "current" : ""}"><div class=tile>${typeof n === "number" ? n : icon("clock")}</div><div class=grow><b>${subject(s, n)}</b><p>${time(a)} – ${time(b)}</p></div>${q ? btn(L("Prep", "مراجعة"), "quizSheet(" + events.indexOf(q) + ")") : now ? "<span class=tag>" + L("Now", "الآن") + "</span>" : ""}</div>`;
+                return `<div class="item ${now ? "current" : ""}"><div class=tile>${typeof n === "number" ? n : icon("clock")}</div><div class=grow><b>${subject(s, n)}</b><p>${time(a)} – ${time(b)}</p>${s===footballDay && n===3?"<p>"+footballNote()+"</p>":""}</div>${q ? btn(L("Prep", "مراجعة"), "quizSheet(" + events.indexOf(q) + ")") : now ? "<span class=tag>" + L("Now", "الآن") + "</span>" : ""}</div>`;
               })
               .join("")),
     )

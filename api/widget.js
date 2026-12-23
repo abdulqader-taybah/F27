@@ -22,7 +22,7 @@ export function widgetModel(data,now=Date.now()){
   if(finals(iso))return exams.filter(e=>e[0]===iso).map(e=>({a:e[3],b:e[4],title:e[1],date:iso,p:0}));
   if(w>4||iso<"2026-08-30"||iso>"2027-07-01"||finals(iso)||data.breaks.some(b=>iso>=b[0]&&iso<=b[1]))return [];
   const q=quizzes.find(e=>e[0]===iso);
-  return data.bells.map(([a,b,p])=>({a,b,p,date:iso,title:typeof p==="string"?p:p===8&&q?q[1]:data.subjects[data.week[w]?.[p-1]]})).filter(r=>r.title);
+  return data.bells.map(([a,b,p])=>({a,b,p,date:iso,title:iso==="2026-12-23"&&p===1?"Calculus":iso==="2026-12-23"&&p===3?"PE · Football with Arabic teacher":typeof p==="string"?p:p===8&&q?q[1]:data.subjects[data.week[w]?.[p-1]]})).filter(r=>r.title);
  };
  const rows=dayRows(sa), current=rows.find(r=>r.a*60<=sec&&sec<r.b*60);
  let next=rows.find(r=>r.a*60>sec);

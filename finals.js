@@ -1,5 +1,5 @@
 const finalCoverage=[
- ["calc",["2.2","2.4","2.5","2.6","3.2","3.3","3.4","3.5","3.6","3.7","4.1","4.2","4.3"],"",[]],
+ ["calc",["2.2","2.4","2.5","2.6","3.2","3.3","3.4","3.5","3.6","3.7","4.1","4.3","4.4"],"81–132, 144–200, 237–268",[10,32]],
  ["physics",["22.2 · Forces in magnetic fields","23.1 · Charged particles in electromagnetic fields","26.1 · Atomic models","26.2 · Quantum perspectives of the atom","28.1 · Nuclear structure","28.2 · Subatomic particles"],"110–133, 198–267",[11,16]],
  ["arabic",["الكفاية النحوية · ص ١٩–٥٢","الكفاية الإملائية · ص ٦٠–٨٤","الكفاية القرائية · ص ٨٨–١٣٤"],"",[1,15]],
  ["english",["U2 W4 · The Bridge We Must Build","U3 W1 · Pulling Up Roots","U3 W2 · Shakespeare & Al-Khansa’s texts","U3 W3 · Quake Engineer Returns to Nepal to Learn from Disaster","U3 W4 · Poetry Collection"],"72–78, 93–103, 104–111, 112–121",[19,32]],
@@ -22,7 +22,7 @@ function finalHome(){
 }
 function finalItems(i){
  const [id,topics,,ws]=finalCoverage[i];
- return topics.map((t,j)=>[id+"-"+(id==="calc"?t:j),t]).concat(ws.length?Array.from({length:ws[1]-ws[0]+1},(_,k)=>[id+"-ws"+(ws[0]+k),L("WS ","ورقة ")+(ws[0]+k)]):[]);
+ return topics.map((t,j)=>[id+"-"+(id==="calc"?t:j),t]).concat(ws.length?Array.from({length:ws[1]-ws[0]+1},(_,k)=>[id+"-ws"+(ws[0]+k),L("WS ","ورقة ")+(ws[0]+k)]).filter(([key])=>key!=="calc-ws13"):[]);
 }
 function revisionCount(items){return items.filter(([k])=>data.finalChecks?.[k]).length}
 function revisionMeter(){
@@ -35,7 +35,7 @@ function finalList(){
  return finalEvents().map((e,i)=>{
  const [id,topics,pages,ws]=finalCoverage[i],items=finalItems(i);
  const check=([key,t])=>'<label class="item"><input type="checkbox" '+(data.finalChecks?.[key]?'checked':'')+' onchange="finalCheck(\''+key+'\',this.checked)"><span dir="auto">'+esc(t)+'</span></label>';
- const warn=id==="english"?L('The PDF also lists “92–91”. Confirm this range with your teacher. Submission through worksheet 31 is homework.','ورد في الملف نطاق «٩٢–٩١». تأكد منه مع المعلم. تسليم الأوراق حتى ٣١ واجب منفصل.'):id==="calc"?L("Teacher’s lesson list overrides the PDF.","حسب تحديد المعلم بدلا من الملف."):"";
+ const warn=id==="english"?L('The PDF also lists “92–91”. Confirm this range with your teacher. Submission through worksheet 31 is homework.','ورد في الملف نطاق «٩٢–٩١». تأكد منه مع المعلم. تسليم الأوراق حتى ٣١ واجب منفصل.'):id==="calc"?L("Official exam PDF · Worksheets 10–12 and 14–32.","حسب ملف الاختبار الرسمي · الأوراق ١٠–١٢ و١٤–٣٢."):"";
  return card('<details id="fin'+i+'" name="finalSection" '+(openFinal===i?'open':'')+' ontoggle="if(this.open)openFinal='+i+'"><summary><b>'+examName(e)+'</b> · '+fmt(e[0])+'<p><bdi>'+examTime(e)+'</bdi> · '+revisionCount(items)+'/'+items.length+'</p></summary>'+
  (pages?'<p>'+L('Pages ','الصفحات ')+'<bdi>'+pages+'</bdi></p>':'')+(warn?'<p>'+warn+'</p>':'')+
  '<div class="'+(id==="calc"?'academic-lessons':'')+'">'+items.slice(0,topics.length).map(check).join("")+'</div>'+
@@ -169,11 +169,6 @@ const finalPDFs=[
    "https://fakih.viewclass.com/library/attachements/7d42M1BTdYPRUihLhPM5lnfL57DQwO4cnlNga0xd.pdf",
    "https://fakih.viewclass.com/library/attachements/JU3y4X0rsuye9JE4td2Dlz73i18Ifc6mjBmeFI3U.pdf"
   ],
-  "13": [
-   "2.4",
-   "https://fakih.viewclass.com/library/attachements/j8F4ACz6aQil1QQAovUhUxlbN9p3JrYdmdGKMxDc.pdf",
-   "https://fakih.viewclass.com/library/attachements/NvAZNAVCKmQhBY2Lh4Rf8FbIIYMofNaW5KmefgOk.pdf"
-  ],
   "12": [
    "2.4",
    "https://fakih.viewclass.com/library/attachements/M8NmR6rRZGc7UEQXROnxuotErdlLCn2bNaQ5ylNJ.pdf",
@@ -183,11 +178,6 @@ const finalPDFs=[
    "2.2",
    "https://fakih.viewclass.com/library/attachements/7v8NVUM6Z64I8QugV9laHPjiOOlHnIHzsOhbbxqu.pdf",
    "https://fakih.viewclass.com/library/attachements/5iGTE5fLkPGKhaY4FLdJTTp1EvaPthA0MLmx4DIY.pdf"
-  ],
-  "9": [
-   "2.2",
-   "https://fakih.viewclass.com/library/attachements/J3wWNXwQvHpNPN5JJ6HGhCOzmYF3JaWqQNM97aeZ.pdf",
-   "https://fakih.viewclass.com/library/attachements/z6pAepU3hkDRUWXIH8I5GerHvruBjrzuuLQBePqv.pdf"
   ]
  },
  {
@@ -424,7 +414,7 @@ const finalPDFs=[
 function examFiles(i){
  const resources=finalPDFs[i], rows=Object.entries(resources);
  const note=[
- L("No separate 4.2 sheet found. It’s still on the exam.","لم نجد ورقة مستقلة للدرس 4.2 وهو ضمن الاختبار."),
+ L("Required worksheets without files here · 11, 20, 29, 32","الأوراق المطلوبة غير المرفقة هنا · ١١، ٢٠، ٢٩، ٣٢"),
  L("Only worksheet 11 has a posted key.","يتوفر حل الورقة ١١ فقط."),
  L("Separate keys available for 1–10.","تتوفر حلول مستقلة للأوراق ١–١٠."),
  L("19–32 are required. Only 19–24 were found on ViewClass.","المطلوب ١٩–٣٢. المتوفر في فيوكلاس ١٩–٢٤ فقط."),
