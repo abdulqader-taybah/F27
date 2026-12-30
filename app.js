@@ -422,6 +422,10 @@ function agenda(list) {
   );
 }
 function del(k, i) {
+  if(k==="grades"){
+    if(!confirm(L("Delete this grade?","حذف هذه الدرجة؟")))return;
+    gradeFilter="";
+  }
   data[k].splice(i, 1);
   save();
   render();
@@ -691,25 +695,50 @@ function weightedPanel(avg,hasGrades){
  form("weighted",'<label>'+L("University / track","الجامعة / المسار")+'<select name=preset onchange="chooseWeighted(this.form)">'+weightedPresets.map(q=>'<option value="'+q[0]+'" '+(q[0]===p[0]?"selected":"")+'>'+esc(L(q[1],q[2]))+'</option>').join("")+'</select></label>'+rows,"Calculate")+
  '<b id=weighted role=status></b>'+note+(p[4]?'<p><a href="'+esc(p[4])+'" target="_blank" rel="noopener">'+L("Official admission criteria","معايير القبول الرسمية")+' ↗</a></p>':"");
 }
-function grades() {
-  let g = data.grades,
-    avg = g.reduce((s, r) => s + +r.score, 0) / (g.length || 1);
-  return (
-    card(
-      heading(
-        "Subject grades",
-        g.length ? "<span class=tag>Mean " + avg.toFixed(2) + "%</span>" : "",
-      ) +
-        empty(
-          "Enter one overall grade per subject. Each subject counts equally. Saving again replaces its grade.",
-        ) +
-        form(
-          "grades",
-          select("Subject", "kind", subjects) + score(),
-          "Save grade",
-        ) +
-        historyRows("grades"),
-    ) +
+let gradeTerm,gradeFilter="";
+const gradeTypes=["Term grade","Final exam","Quiz","Assignment","Expected final"];
+words("Term grade=درجة الفصل|Final exam=الاختبار النهائي|Expected final=توقع النهائي|Assignment=واجب|Quiz=اختبار قصير|School grades=الدرجات المدرسية");
+const termOf=r=>r.term||"1";
+function gradeEditor(i=-1,subject=0,estimate=false){
+ const r=data.grades[i];
+ const term=estimate?"1":termOf(r||{term:gradeTerm});
+ const opts=(arr,v)=>arr.map(x=>'<option value="'+esc(x)+'" '+(x===v?'selected':'')+'>'+esc(tr(x))+'</option>').join("");
+ modal(heading(estimate?L("How did it go?","كيف كان الاختبار؟"):L("School grades","الدرجات المدرسية"),closeBtn())+
+ '<form onsubmit="saveMark(event,'+i+')"><label>'+tr("Subject")+'<select name="kind">'+opts(subjects,r?.kind||subjects[subject])+'</select></label>'+
+ '<label>'+L("Term","الفصل")+'<select name="term">'+opts(["1","2"],term)+'</select></label>'+
+ '<label>'+L("Type","النوع")+'<select name="category">'+opts(gradeTypes,r?.category||(estimate?"Expected final":"Term grade"))+'</select></label>'+
+ field(L("Label (optional)","وصف اختياري"),"label","text",r?.label||"","maxlength=50")+
+ field(L("Points earned","الدرجة"),"points","number",r?.points??r?.score??"","min=0 step=any required")+
+ field(L("Out of","من"),"max","number",r?.max??100,"min=0.01 step=any required")+
+ field(L("Date","التاريخ"),"date","date",r?.date||date)+
+ '<button class=primary>'+tr("Save")+'</button></form><p>'+L("Only term grades count toward your average.","يدخل في المتوسط درجات الفصل فقط.")+'</p>');
+}
+function saveMark(e,i){
+ e.preventDefault();
+ const r=Object.fromEntries(new FormData(e.target));
+ if(+r.points>+r.max)return alert(L("Check the maximum score.","تحقق من الدرجة القصوى"));
+ r.score=String(100*(+r.points/+r.max));
+ const other=data.grades.findIndex((x,j)=>i!==j&&x.kind===r.kind&&termOf(x)===r.term&&(x.category||gradeTypes[0])===r.category);
+ if(other>=0&&["Term grade","Expected final"].includes(r.category)){
+   if(!confirm(L("Replace the existing mark for this subject and term?","استبدال الدرجة السابقة لهذه المادة والفصل؟")))return;
+   data.grades.splice(other,1);if(i>other)i--;
+ }
+ if(i<0)data.grades.push(r);else data.grades[i]=r;
+ gradeTerm=r.term;gradeFilter="";save();$("dialog").close();render(false);
+}
+function grades(){
+ gradeTerm??=date>="2027-01-17"?"2":"1";
+ const rows=data.grades.map((r,i)=>({...r,i})).filter(r=>termOf(r)===gradeTerm).reverse();
+ const g=rows.filter(r=>!r.category||r.category==="Term grade");
+ const avg=g.reduce((a,r)=>a+Number(r.score),0)/(g.length||1);
+ const history=rows.filter(r=>!gradeFilter||r.kind===gradeFilter).map(r=>
+ '<div class=item><div class=grow style="min-width:0;overflow-wrap:anywhere"><b>'+esc(tr(r.kind))+'</b><p>'+esc(tr(r.category||gradeTypes[0]))+' · '+esc(r.label||"")+' '+esc(r.date||"")+'</p><strong dir=ltr>'+esc(r.points??r.score)+' / '+esc(r.max||100)+' · '+Number(r.score).toFixed(2)+'%</strong><div class=actions>'+btn(L("Edit","تعديل"),"gradeEditor("+r.i+")","link")+remove("grades",r.i)+'</div></div>').join("");
+ return (card(heading("2026–27",btn(L("+ Grade","إضافة درجة"),"gradeEditor()","primary"))+
+ '<div class=actions>'+["1","2"].map(t=>btn(L("Term ","الفصل ")+t,"gradeTerm='"+t+"';gradeFilter='';render(false)",gradeTerm===t?"primary":"")).join("")+'</div>'+
+ (g.length?'<h2>'+avg.toFixed(2)+'%</h2><p>'+L("Equal-weight term average","متوسط درجات الفصل بأوزان متساوية")+' · '+g.length+'</p>':"")+
+ '<p>'+L("Private to this browser. Export a backup before switching devices.","محفوظة في هذا المتصفح فقط. صدّر نسخة قبل تغيير الجهاز.")+'</p>'+
+ (rows.length?'<label>'+tr("Subject")+'<select onchange="gradeFilter=this.value;render(false)"><option value="">'+L("All subjects","كل المواد")+'</option>'+[...new Set(rows.map(r=>r.kind))].map(x=>'<option value="'+esc(x)+'" '+(gradeFilter===x?"selected":"")+'>'+esc(tr(x))+'</option>').join("")+'</select></label>':"")+
+ (history||empty(L("No grades here yet.","لا توجد درجات هنا بعد.")))+btn(tr("Export backup"),"backup()","link"))+
     card(
       weightedPanel(avg,g.length > 0),
     ) +
@@ -775,8 +804,7 @@ function submitForm(e, k) {
     if (k === "session" || k === "scores") r.type = x;
     if (k === "session") k = "tasks";
     if (k === "tasks") r.done = false;
-    if (k === "grades")
-      data.grades = data.grades.filter((o) => o.kind !== r.kind);
+
     data[k].push(r);
   }
   save();
@@ -1200,10 +1228,36 @@ function quizSheet(i) {
         : view()) + (practiceForDate(e[0]) && isQuiz(e) ? btn(L("Practice questions","أسئلة تدريبية"),"startPractice('"+practiceForDate(e[0]).id+"')") : ""),
   );
 }
+function prepCard(){
+ const f=nextFinal(),i=finalEvents().indexOf(f);
+ const finished=finalEvents().filter(e=>e[0]===date&&min>=e[4]);
+ const checks=finished.filter(e=>!data.grades.some(r=>termOf(r)==="1"&&r.kind===subjects[e[5]]&&["Expected final","Final exam"].includes(r.category))).map(e=>btn(L("Estimate · ","توقع درجة ")+examName(e),"gradeEditor(-1,"+e[5]+",true)","link")).join("");
+ let content="";
+ if(f&&(f[0]!==date||min<f[3])){
+ const id=finalCoverage[i][0]+"-final",b=practiceBank(id);
+ content=heading(examName(f))+'<div class=actions>'+btn(L("Materials","الملفات"),"showFinal("+i+");var files=document.querySelector('#fin"+i+" .exam-files');files.open=true;files.scrollIntoView({block:'start'})")+(resumeButton(b)||btn(L("Practice","تدريب"),"startPractice('"+id+"')","primary"))+'</div>';
+ }
+ return (content||checks)?card(content+checks):"";
+}
+function vacationHome(){
+ const left=Math.ceil((Date.parse("2027-01-17T07:15:00+03:00")-Date.now())/60000);
+ return '<section class=hero>'+landscape()+'<div class=eyebrow>'+tr("Midyear break")+'</div><h1>'+Math.floor(left/1440)+L("d "," يوم ")+Math.floor(left%1440/60)+L("h "," س ")+left%60+L("m"," د")+'</h1><p>'+L("Term 2 starts Sunday, January 17 at 7:15 AM","يبدأ الفصل الثاني الأحد ١٧ يناير الساعة ٧:١٥ صباحا")+'</p></section>'+card(btn(L("School grades","الدرجات المدرسية"),"go(4)","menu")+btn(tr("Study"),"go(5)","menu"));
+}
+async function inbox(){
+ const name="f27-notices";
+ let entries=[];
+ if(window.caches){
+ const cache=await caches.open(name);
+ for(const key of (await cache.keys()).reverse()){
+ const res=await cache.match(key);if(res)entries.push(await res.json());
+ }}
+ modal(heading(L("Notifications","الإشعارات"),closeBtn())+(entries.map(n=>'<div class=item><div class=grow><b>'+esc(n.title)+'</b><p>'+esc(n.body)+'</p><small>'+esc(new Date(n.at).toLocaleString(ar()?"ar":"en"))+'</small></div></div>').join("")||empty(L("New alerts received on this device will appear here.","ستظهر التنبيهات الجديدة المستلمة على هذا الجهاز هنا.")))+(entries.length?btn(L("Clear history","مسح السجل"),"caches.delete('f27-notices').then(inbox)","link"):""));
+}
 function home() {
+  if(date>="2027-01-08"&&date<="2027-01-16"){slides=[];return vacationHome()}
   if(finals(date)){
     slides=[];
-    return '<div class="row intro"><h1>'+L("Exam Day","يوم اختبار")+'</h1>'+btn(icon("school")+tr("Schedule"),"go(1)")+'</div><div class="grid"><div>'+finalHome()+'</div><div>'+card(heading(fmt(date))+examRows(date))+academicShortcut()+'</div></div>';
+    return '<div class="row intro"><h1>'+L("Exam Day","يوم اختبار")+'</h1>'+btn(icon("school")+tr("Schedule"),"go(1)")+'</div><div class="grid"><div>'+finalHome()+'</div><div>'+card(heading(fmt(date))+examRows(date))+prepCard()+'</div></div>';
   }
   slides = countdowns();
   let list = events
@@ -1243,7 +1297,7 @@ function home() {
               .join(""),
         )
       : "";
-  return `<div class="row intro"><div><p>${fmt(date, { weekday: "long", day: "numeric", month: "long" })}</p><h1>${data.name ? L("Hi, ", "أهلا ") + esc(data.name) : L(min >= 810 ? "Your evening" : "Today", min >= 810 ? "مساء اليوم" : "اليوم")}</h1></div>${btn(icon("school") + tr("Schedule"), "go(1)")}</div><div class=grid><div>${hero()}${min >= 810 ? due + prep : ""}${carousel()}</div><div>${academicShortcut()}${min < 810 ? due : ""}${list.length ? card(heading("Coming up", btn("Calendar →", "schoolTab=1;goCalendar()", "link")) + agenda(list)) : ""}<div class=actions>${btn(icon("plus") + L("Add task", "أضف مهمة"), "go(2)")}${sadeed()}</div></div></div>`;
+  return `<div class="row intro"><div><p>${fmt(date, { weekday: "long", day: "numeric", month: "long" })}</p><h1>${data.name ? L("Hi, ", "أهلا ") + esc(data.name) : L(min >= 810 ? "Your evening" : "Today", min >= 810 ? "مساء اليوم" : "اليوم")}</h1></div>${btn(icon("school") + tr("Schedule"), "go(1)")}</div><div class=grid><div>${hero()}${min >= 810 ? due + prep : ""}${carousel()}</div><div>${nextFinal()&&nextFinal()[0]===nextDate?prepCard():academicShortcut()}${min < 810 ? due : ""}${list.length ? card(heading("Coming up", btn("Calendar →", "schoolTab=1;goCalendar()", "link")) + agenda(list)) : ""}<div class=actions>${btn(icon("plus") + L("Add task", "أضف مهمة"), "go(2)")}${sadeed()}</div></div></div>`;
 }
 function goCalendar() {
   go(1);
@@ -1470,6 +1524,7 @@ function splitPlan(e) {
 }
 // Prepend each release here. The first entry is always the current version.
 const releases = [
+ ["3.3","Grades & finals","الدرجات والنهائيات","Track school grades, check upcoming finals and revisit alerts. Pin resources and count down to term two.","سجل درجاتك وراجع الاختبار القادم والتنبيهات وثبت الملفات وتابع موعد الفصل الثاني."],
   ["3.2", "Community", "المجتمع",
     "Red dots show unread activity. Swipe through photos, preview files and catch up on the last three updates here.",
     "النقاط الحمراء تدل على النشاط الجديد. مرر بين الصور وعاين الملفات وراجع آخر ثلاثة تحديثات هنا."],
@@ -1492,7 +1547,8 @@ function more() {
     card(
       [
         [L("Practice & finals","التدريب والنهائي"), "book", "academicGo()"],
-        ["Grades", "chart", "go(4)"],
+        [L("School grades","الدرجات المدرسية"), "chart", "go(4)"],
+        [L("Notifications","الإشعارات"),"clock","inbox()"],
         ["Study", "book", "go(5)"],
         ["Tasks", "clock", "go(2)"],
         ["Year progress", "school", "go(8)"],
@@ -1686,7 +1742,7 @@ function render(animate = true) {
     "School",
     "Tasks",
     "Exams",
-    "Grades",
+    L("School grades","الدرجات المدرسية"),
     "Study",
     "More",
     "",
@@ -1790,7 +1846,7 @@ words(
 words("History textbook · pp. 28–34 · Credits to Qusay=كتاب التاريخ · ص ٢٨–٣٤ · شكرًا لقصي|Page guide & summary=دليل الصفحات والملخص|History practice packet=تدريبات التاريخ|French · Quiz 3 Revision=مراجعة الاختبار الثالث للفرنسية|Tahsili dates=مواعيد التحصيلي|Attempt history=سجل المحاولات|Log score=سجّل الدرجة|Taken=التاريخ|Practice=تدريب|Official=رسمي|Exam date=تاريخ الاختبار|Daily goal=الهدف اليومي|Target %=الدرجة المستهدفة ٪|Registration=التسجيل|Planning=تخطيط|Booked=محجوز|Completed=مكتمل|Grade=درجة|Save plan=حفظ الخطة|New note=ملاحظة جديدة|School revision=مراجعة المدرسة|Final exams=الاختبارات النهائية|Year progress=تقدم السنة|Close=إغلاق|Calculus=التفاضل والتكامل|History · Quiz 3=التاريخ · الاختبار الثالث|Tafsir · Quiz 3=التفسير · الاختبار الثالث|French · Quiz 3=الفرنسي · الاختبار الثالث|Tahsili registration=التسجيل في التحصيلي|Save=حفظ|Score %=الدرجة ٪|Attempt=المحاولة|Subject=المادة|Settings=الإعدادات|Export backup=تصدير نسخة احتياطية|Display name=اسم العرض|Restore backup=استعادة نسخة احتياطية|Delete=حذف|Today=اليوم");
 initFinalBanks();
 route();
-setInterval(refresh, 1000);
+setInterval(()=>{if(!document.hidden)refresh()}, 1000);
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) {refresh();syncReminders(true);}
 });

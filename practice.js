@@ -80,8 +80,11 @@ function bankCard(b){
  resumeButton(b)+'<div class="v3links">'+btn(L("Worksheet · ","الورقة · ")+worksheetRanges[b.id][1],"startPractice('"+b.id+"')","primary")+(i>=0?btn(L("Original files","الملفات الأصلية"),"materialSheet("+i+")"):"")+'</div>'+
  '<details class="bank-detail"><summary>'+L('By topic','حسب الموضوع')+'</summary>'+btn(L('Mixed practice with extras','تدريب عشوائي مع الإضافات'),"startPractice('"+b.id+"',false,-1,false)", 'link')+heatmap(b)+(b.note?'<p>'+esc(L(b.note,b.id==='history-3'?'الحل من نموذج منشور مطابق، وليس من المعلم. راجع ص ٧ مع معلمك.':'اعتمدنا حلول المعلم للأوراق ٩–١٢، وإجابات الورقة ١٣ مستنتجة.'))+'</p>':'')+'</details>');
 }
+function termArchive(content){
+ return date<"2027-01-17"?content:'<details><summary>'+L("Term 1 archive · 2026–27","أرشيف الفصل الأول · ٢٠٢٦–٢٧")+'</summary>'+content+'</details>';
+}
 function practiceView(){
- const r=practiceRun;if(!r)return '<p class="practice-caption">'+L("Finals sets are original skill drills. Quiz worksheets follow the source order with reworded questions.","تدريبات النهائي مبدئية. أوراق الاختبارات القصيرة مرتبة حسب الأصل بصياغة جديدة.")+'</p>'+[...F27_PRACTICE].sort((a,b)=>Number(a.date<date)-Number(b.date<date)||a.date.localeCompare(b.date)).map(bankCard).join("");
+ const r=practiceRun;if(!r)return termArchive('<p class="practice-caption">'+L("Finals sets are original skill drills. Quiz worksheets follow the source order with reworded questions.","تدريبات النهائي مبدئية. أوراق الاختبارات القصيرة مرتبة حسب الأصل بصياغة جديدة.")+'</p>'+[...F27_PRACTICE].sort((a,b)=>Number(a.date<date)-Number(b.date<date)||a.date.localeCompare(b.date)).map(bankCard).join(""));
  const b=practiceBank(r.id);
  if(r.done)return card(heading(L("Practice complete","انتهى التدريب"))+'<h1>'+r.correct+' / '+r.indices.length+'</h1><p>'+L("Review your missed questions in the mistake book.","راجع الأسئلة الخاطئة في دفتر الأخطاء.")+'</p>'+practiceProgress(practiceStats(b).p)+'<p>'+L("Readiness","الاستعداد")+' · '+practiceStats(b).p+'%</p>'+heatmap(b)+'<div class=actions>'+btn(L("Mistake book","دفتر الأخطاء"),"academicGo(1)","primary")+btn(L("All practice","كل التدريبات"),"academicGo(0)")+'</div>');
  const qi=r.indices[r.index],q=b.questions[qi];

@@ -1,4 +1,4 @@
-const key = "f27-shell-v3.2.2-exams",
+const key = "f27-shell-v3.3-grades",
   files = [
     "./",
     "index.html",
@@ -61,6 +61,10 @@ self.onfetch = (e) => {
     )
   )
     return;
+  if(!r.mode.includes("navigate")&&new URL(r.url).pathname!=="/index.html"){
+    e.respondWith(caches.open(key).then(async c=>(await c.match(r))||fetch(r)));
+    return;
+  }
   e.respondWith(
     fetch(r, { cache: "no-cache" })
       .then(async (res) => {
@@ -79,6 +83,13 @@ self.addEventListener("push",event=>{
  const title=typeof p.title==="string"?p.title.slice(0,100):"F27";
  const body=typeof p.body==="string"?p.body.slice(0,240):"";
  const url=allowedRoutes.has(p.url)?p.url:"/#0";
+ const record=async()=>{
+   const c=await caches.open("f27-notices");
+   const at=Date.now();
+   await c.put("/notification/"+at+"-"+encodeURIComponent(p.event||"test"),Response.json({title,body,at}));
+   for(const k of (await c.keys()).slice(0,-40))await c.delete(k);
+ };
+ event.waitUntil(record().catch(()=>{}));
  event.waitUntil(self.registration.showNotification(title,{body,icon:"icons/f27-192.png",badge:"icons/f27-48.png",tag:"f27-"+String(p.event||"test").slice(0,120),data:{url}}));
 });
 self.addEventListener("notificationclick",event=>{

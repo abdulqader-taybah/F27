@@ -219,6 +219,9 @@ function badge(item,created){
   if(item.author===state.me.id||!classActivity.fresh(item.id,created))return "";
   return '<span class="fresh" data-until="'+(created+86400000)+'">'+local("NEW","جديد")+'</span>';
 }
+function pinned(f){
+ return f.state==="approved"&&Number(localStorage.getItem("f27pin:"+state.me.id+":"+f.id))>Date.now();
+}
 function file(f) {
   const hours=Math.ceil((Date.parse(f.expires)-Date.now())/3600000);
   const ready=f.state!=="uploading"&&hours>0;
@@ -232,6 +235,7 @@ function file(f) {
     (img&&ready?'<button class="photo" data-action="preview" data-id="'+esc(f.id)+'"><img data-photo="'+esc(f.id)+'" alt="'+esc(f.title)+'"></button>':'')+
     '<small class="'+(hours<=24?'warn':'')+'">'+(f.state==='approved'?'':esc(f.state)+' · ')+
     local("Expires ","ينتهي ")+when(f.expires)+'</small><nav>'+
+    (ready&&f.state==="approved"?btn("pin",pinned(f)?local("Unpin","إلغاء التثبيت"):local("Pin for me","تثبيت لي"),f.id):'')+
     (ready?btn("preview",img?local("Enlarge","تكبير"):local("Preview","معاينة"),f.id)+btn("download","Download",f.id):'')+
     (mod()&&f.state==='pending'?btn("approve","Approve",f.id,"primary"):'')+
     (mod()||f.author===state.me.id?btn("discard",f.state==='pending'?'Reject':'Delete',f.id):'')+
@@ -330,6 +334,7 @@ function feed() {
       : view === "Resources"
         ? state.files
             .filter((x) => x.channel === channel)
+            .sort((a,b)=>Number(pinned(b))-Number(pinned(a)))
             .map(file)
             .join("")
         : state.feed.map(post).join("");
@@ -448,6 +453,12 @@ document.addEventListener("click", (e) => {
   let target = e.target.closest("[data-action]");
   if (!target) return;
   let { action: a, id, choice } = target.dataset;
+  if(a==="pin"){
+    const f=state.files.find(x=>x.id===id);if(!f)return;
+    const key="f27pin:"+state.me.id+":"+id;
+    if(pinned(f))localStorage.removeItem(key);else localStorage.setItem(key,String(Date.parse(f.expires)));
+    return feed();
+  }
   if(a==="preview")return showFile(id);
   if(a==="download")return downloadFile(id);
   if (a === "channel") return switchTo(id, classActivity.has('Resources',id)&&!classActivity.has('Posts',id)?'Resources':'Posts');

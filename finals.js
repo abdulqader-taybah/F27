@@ -48,7 +48,7 @@ function finalList(){
  }).join('');
 }
 function finalsView(){
- return card(revisionMeter()+'<p>'+L("Arrive by 7:00 AM · Enter at 7:15 · Blue pens only","الحضور ٧:٠٠ · دخول القاعة ٧:١٥ · قلم أزرق جاف")+'</p><a href="finals.pdf" download="Grade 12 - Final Exam.pdf">'+L("Download exam schedule","تحميل جدول الاختبارات")+'</a>')+finalList()+'<details><summary>'+L('Personal dates','مواعيدي')+'</summary>'+finalDatesView()+'</details>';
+ return termArchive(card(revisionMeter()+'<p>'+L("Arrive by 7:00 AM · Enter at 7:15 · Blue pens only","الحضور ٧:٠٠ · دخول القاعة ٧:١٥ · قلم أزرق جاف")+'</p><a href="finals.pdf" download="Grade 12 - Final Exam.pdf">'+L("Download exam schedule","تحميل جدول الاختبارات")+'</a>')+finalList())+'<details><summary>'+L('Personal dates','مواعيدي')+'</summary>'+finalDatesView()+'</details>';
 }
 function storeRun(){
  const r=practiceRun;if(!r)return;
