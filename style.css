@@ -959,3 +959,19 @@ body[data-community] button[data-action=view][data-unread]::after{
 .quizLine{grid-template-columns:1fr 1fr auto;align-items:end}
 #markEdit{display:grid;grid-template-columns:1fr}
 #markError:empty{display:none}
+
+/* Let the page handle vertical gestures on phones. */
+@media (max-width: 760px), (pointer: coarse) {
+  .markScroll {
+    max-height: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: none;
+    overscroll-behavior-y: auto;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline-start: 106px;
+  }
+  .markScroll th:first-child { width:106px; max-width:106px }
+  .markScroll thead th:not(:first-child) { scroll-snap-align: none start }
+  .markScroll button:active { transform: none }
+}
