@@ -10,12 +10,16 @@ const finalEvents=()=>events.filter(e=>e[2]==="Final");
 const examName=e=>tr(subjects[e[5]]);
 const examTime=e=>time(e[3])+" – "+time(e[4]);
 const nextFinal=()=>finalEvents().find(upcoming);
+function examRows(s){
+ return finalEvents().map((e,i)=>e[0]===s?btn('<span>'+examName(e)+'</span><bdi>'+examTime(e)+'</bdi>',"showFinal("+i+")","menu"):"").join("");
+}
 function finalHome(){
  const f=nextFinal(),today=finals(date);
  if(!today&&(!f||nextDate!==f[0]||nextDate===date))return "";
  const liveExam=f&&f[0]===date&&min>=f[3],following=liveExam?finalEvents()[finalEvents().indexOf(f)+1]:null;
- if(!f)return card(heading(L("Finals complete","انتهت الاختبارات النهائية")));
- const label=liveExam?L("Exam in progress","الاختبار الحالي"):L("Next final","الاختبار القادم");
+ if(today&&f?.[0]!==date)return '<section class="hero">'+landscape()+'<div class="eyebrow">'+L("Exams finished for today","انتهت اختبارات اليوم")+'</div><h1>'+(f?examName(f):L("Finals complete","انتهت الاختبارات النهائية"))+'</h1>'+(f?'<p>'+L("Next final","الاختبار القادم")+' · '+fmt(f[0])+' · <bdi>'+examTime(f)+'</bdi></p>':'')+'</section>';
+ const gap=today&&!liveExam&&finalEvents().some(e=>e[0]===date&&min>=e[4]);
+ const label=gap?L("15-minute break","استراحة ١٥ دقيقة"):liveExam?L("Exam in progress","الاختبار الحالي"):L("Next final","الاختبار القادم");
  return '<section class="hero">'+landscape()+'<div class="eyebrow">'+label+'</div><h1>'+examName(f)+'</h1><p>'+fmt(f[0])+' · <bdi>'+examTime(f)+'</bdi></p>'+
  (f[0]===date?'<div class="split"><b dir="ltr" class="clock" id="finalClock" data-end="'+(liveExam?f[4]:f[3])+'"></b><p>'+tr(liveExam?"Time left":"Starts in")+'</p></div>':'')+
  (following&&following[0]===date?'<div class="next">'+L("Next · ","التالي · ")+examName(following)+' · '+time(following[3])+'</div>':!liveExam&&f[3]===450?'<p>'+L("Arrive 7:00 · Hall 7:15","الحضور ٧:٠٠ · القاعة ٧:١٥")+'</p>':'')+'</section>';

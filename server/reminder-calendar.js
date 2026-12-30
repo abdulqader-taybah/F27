@@ -110,6 +110,7 @@ export function due(device,now,announcements=[]){
   }else if(desc==='Final'&&events.find(e=>e[0]===date&&e[2]==='Final')[1]===title){
    const exams=events.filter(e=>e[0]===date&&e[2]==='Final');
    const body=exams.map(e=>e[1].split(' ·')[0]+' '+Math.floor(e[3]/60)+':'+String(e[3]%60).padStart(2,'0')).join(' · ');
+   if(exams.length===2)notice('quizzes','finals-break:'+date,date,exams[0][4],'15-minute break','Arabic starts at 9:45 AM.','استراحة ١٥ دقيقة','يبدأ اختبار الكفايات الساعة ٩:٤٥ صباحاً.','/#0');
    notice('quizzes','finals-eve:'+date,dayBefore(date),1140,'Finals tomorrow',body,'اختبارات الغد',body,'/#9');
    notice('quizzes','finals-am:'+date,date,390,'Arrive by 7:00 AM',body,'الحضور ٧ صباحا',body,'/#9');
   }else if(title.includes('registration')||title.includes('Tahsili · Window')){

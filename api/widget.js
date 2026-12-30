@@ -27,9 +27,11 @@ export function widgetModel(data,now=Date.now()){
  const rows=dayRows(sa), current=rows.find(r=>r.a*60<=sec&&sec<r.b*60);
  let next=rows.find(r=>r.a*60>sec);
  for(let i=1;!next&&i<=35;i++)next=dayRows(new Date(+sa+i*86400000)).find(r=>typeof r.p==="number");
- const title=current?.title||holiday?.[2]||(finals(today)?"Final exams":today>"2027-07-01"?"Summer break":!rows.length?"No school":next?.date!==today?"School’s out":sec<rows[0].a*60?"Before school":"Between periods");
+ const examDay=finals(today);
+ if(examDay&&next?.date!==today&&next?.p!==0)next=null;
+ const title=examDay?(current?.title||(!next||next.date!==today?"Exams finished for today":sec<rows[0].a*60?"Exam Day":"15-minute break")):current?.title||holiday?.[2]||(finals(today)?"Final exams":today>"2027-07-01"?"Summer break":!rows.length?"No school":next?.date!==today?"School’s out":sec<rows[0].a*60?"Before school":"Between periods");
  const left=current?current.b*60-sec:next?.date===today?next.a*60-sec:0;
- const remaining=left>0&&(left<=3600||current?.p===0)?left:null;
+ const remaining=left>0&&(examDay||left<=3600||current?.p===0)?left:null;
  const tomorrow=new Date(+sa+86400000).toISOString().slice(0,10);
  const upcoming=[...quizzes,...exams].filter(q=>q[0]>today||(q[0]===today&&sec<(q[4]||810)*60)).sort((a,b)=>a[0].localeCompare(b[0]))[0];
  const time=m=> (Math.floor(m/60)%12||12)+":"+String(m%60).padStart(2,"0")+(m>=720?" PM":" AM");

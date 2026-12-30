@@ -323,7 +323,7 @@ function update() {
   )
     nextDate = iso(new Date(+dt(nextDate) + 86400000));
   showDay =
-    live >= 0 ? wd : nextDate >= "2027-07-02" ? 0 : dt(nextDate).getUTCDay();
+    live >= 0 || finals(date) ? wd : nextDate >= "2027-07-02" ? 0 : dt(nextDate).getUTCDay();
   all = [
     ...events,
     ...personalFinals().filter(([i])=>!finalEvents().some(e=>e[5]===+i)).map(([i,d])=>[d,tr(subjects[i])+L(" · Final"," · نهائي"),"Final"]),
@@ -861,7 +861,7 @@ function yearView() {
         '" title="' +
         s +
         " · " +
-        (closed || "School day") +
+        (finals(s) ? L("Exam Day","يوم اختبار") : closed || "School day") +
         '">' +
         d.getUTCDate() +
         "</span>";
@@ -1201,6 +1201,10 @@ function quizSheet(i) {
   );
 }
 function home() {
+  if(finals(date)){
+    slides=[];
+    return '<div class="row intro"><h1>'+L("Exam Day","يوم اختبار")+'</h1>'+btn(icon("school")+tr("Schedule"),"go(1)")+'</div><div class="grid"><div>'+finalHome()+'</div><div>'+card(heading(fmt(date))+examRows(date))+academicShortcut()+'</div></div>';
+  }
   slides = countdowns();
   let list = events
     .filter(
@@ -1247,9 +1251,9 @@ function goCalendar() {
   render();
 }
 function schedule() {
-  let start = off(date) || min >= 820 ? nextDate : date;
+  let start = finals(date) ? date : off(date) || min >= 810 ? nextDate : date;
   let s = plus(start, day - dt(start).getUTCDay());
-  if (day === wd && !off(date) && min < 820) s = date;
+  if (day === wd && !off(date) && min < 810) s = date;
   return (
     tabs(
       days.slice(0, 5).map((x) => x.slice(0, 3)),
@@ -1257,9 +1261,9 @@ function schedule() {
       "day",
     ) +
     card(
-      heading(days[day], "<span class=tag>" + fmt(s) + "</span>") +
+      heading(days[day]+(finals(s)?" · "+L("Exam Day","يوم اختبار"):""), "<span class=tag>" + fmt(s) + "</span>") +
         (off(s) || finals(s)
-          ? finals(s)?finalEvents().map((e,i)=>e[0]===s?btn(examName(e)+" · "+examTime(e),"showFinal("+i+")","menu"):"").join(""):empty(tr(off(s)))
+          ? finals(s)?examRows(s):empty(tr(off(s)))
           : bells
               .map(([a, b, n], i) => {
                 let q = n === 8 && quizFor(s),
@@ -1767,7 +1771,7 @@ function refresh() {
     day = undefined;
   }
   if (prior !== date + min) {
-    if (page === 1 && schoolTab === 0 && min === 820) day = showDay;
+    if (page === 1 && schoolTab === 0 && min === 810) day = showDay;
     prior = date + min;
     if (page === 0 || (page === 1 && schoolTab !== 1)) render(false);
     else if (page === 1 && schoolTab === 1) {
