@@ -726,21 +726,116 @@ function saveMark(e,i){
  if(i<0)data.grades.push(r);else data.grades[i]=r;
  gradeTerm=r.term;gradeFilter="";save();$("dialog").close();render(false);
 }
+const markLabels=()=>[L("Participation","المشاركة"),L("Homework","الواجبات"),L("Project","المشروع"),L("Quizzes","الاختبارات القصيرة"),L("Final","النهائي")];
+const markNum=n=>Number(Number(n).toFixed(2));
+const markPct=n=>n==null?"—":markNum(n)+"%";
+const hasMark=v=>v!=null&&v!==""&&Number.isFinite(+v);
+function subjectBook(i,t=gradeTerm){
+ const defaults=[0,1,5,7,10,11].includes(i)?[15,15,10,20,40]:[15,15,10,60,0];
+ const entry=data.markBook?.[t]?.[i]||{};
+ const limits=entry.limits||defaults, marks=entry.marks||{}, quizzes=entry.quizzes||[];
+ const cells=limits.map((max,j)=>{
+   if(j===3&&quizzes.length)return [quizzes.reduce((n,q)=>n+q[0],0),quizzes.reduce((n,q)=>n+q[1],0)];
+   return hasMark(marks[j])?[+marks[j],max]:null;
+ });
+ const earned=cells.reduce((a,c)=>a+(c?.[0]||0),0), possible=cells.reduce((a,c)=>a+(c?.[1]||0),0);
+ const old=data.grades.find(r=>termOf(r)===t&&r.kind===subjects[i]&&(!r.category||r.category==="Term grade"));
+ const pct=possible?earned*100/possible:old?Number(old.score):null;
+ const lost=possible?possible-earned:old?100-pct:null;
+ return {limits,marks,quizzes,cells,pct,lost,possible,old};
+}
+function bookMean(t){
+ const scores=subjects.map((_,i)=>subjectBook(i,t).pct).filter(v=>v!=null);
+ return scores.length?scores.reduce((a,b)=>a+b,0)/scores.length:null;
+}
+function storeBook(i,patch){
+ const book=data.markBook??={};
+ const term=book[gradeTerm]??={};
+ term[i]={...term[i],...patch};
+ save();
+ const table=$(".markScroll"),x=table?.scrollLeft,y=table?.scrollTop;
+ render(false);
+ if(table){$(".markScroll").scrollLeft=x;$(".markScroll").scrollTop=y}
+}
+function editBook(i,j){
+ const b=subjectBook(i),labels=markLabels(),title=i===13?L("Optional scores","درجات اختيارية"):tr(subjects[i]);
+ const num=(label,name,val,max=100)=>field(label,name,"number",val??"","min=0 max="+max+" step=any inputmode=decimal");
+ let inside="";
+ if(j===-1){
+ inside='<p>'+L("Set the marks available. Use zero to disable a column. Total must equal 100.","حدد الدرجات من ١٠٠. ضع صفرا لإلغاء عمود.")+'</p>'+labels.map((l,k)=>num(l,"w"+k,b.limits[k])).join("");
+ }else if(i===13){
+ inside=[L("Conduct","السلوك"),L("Attendance","المواظبة")].map((l,k)=>num(l+" / 100","n"+k,b.marks[k])).join("");
+ }else if(j===3){
+ inside='<p>'+L("Enter one total or individual quizzes. The available points must fit within ","أدخل المجموع أو كل اختبار على حدة. الحد الأقصى ")+b.limits[3]+'</p><div id=quizLines></div><button type=button onclick="quizLine()">+ '+tr("Quiz")+'</button>';
+ }else inside=num(labels[j]+" / "+b.limits[j],"n",b.marks[j],b.limits[j]);
+ modal(heading(esc(title),closeBtn())+'<form id=markEdit onsubmit="commitBook(event,'+i+','+j+')">'+inside+'<p role=alert id=markError></p><button class=primary>'+tr("Save")+'</button></form>');
+ if(j===3){
+ if(b.quizzes.length)b.quizzes.forEach(q=>quizLine(...q));else quizLine("",b.limits[3]);
+ }
+ if(j>=0&&i<13)$("#markEdit input").focus();
+}
+function quizLine(v="",m=""){
+ $("#quizLines").insertAdjacentHTML("beforeend",'<div class="quizLine">'+field(L("Score","الدرجة"),"earned","number",v,"min=0 max=100 step=any inputmode=decimal")+field(L("Out of","من"),"out","number",m,"min=0.01 max=100 step=any inputmode=decimal")+'<button type=button aria-label="'+tr("Delete")+'" onclick="this.parentElement.remove()">×</button></div>');
+}
+function commitBook(e,i,j){
+ e.preventDefault();
+ const f=new FormData(e.target),b=subjectBook(i),marks={...b.marks};
+ const error=msg=>$("#markError").textContent=msg;
+ let patch;
+ if(j===-1){
+ const limits=b.limits.map((_,k)=>Number(f.get("w"+k)));
+ if(Math.abs(limits.reduce((a,n)=>a+n,0)-100)>1e-7)return error(L("Marks must total 100.","يجب أن يكون المجموع ١٠٠."));
+ if(b.cells.some((c,k)=>c&&(!limits[k]||limits[k]<(k===3?c[1]:c[0]))))return error(L("Adjust existing marks first.","عدّل الدرجات المدخلة أولا."));
+ patch={limits};
+ }else if(j===3){
+ const quizzes=[],out=f.getAll("out");
+ for(const [k,v] of f.getAll("earned").entries()){
+ if(v==="")continue;
+ if(!+out[k]||+v>+out[k])return error(L("Check each quiz score and maximum.","تحقق من درجة كل اختبار."));
+ quizzes.push([+v,+out[k]]);
+ }
+ if(quizzes.reduce((a,q)=>a+q[1],0)>b.limits[3]+1e-7)return error(L("Quiz maximum exceeded. Limit is ","تجاوزت الحد المسموح ")+b.limits[3]);
+ patch={quizzes};
+ }else{
+ if(i===13){marks[0]=f.get("n0");marks[1]=f.get("n1")}
+ else marks[j]=f.get("n");
+ patch={marks};
+ }
+ storeBook(i,patch);$("dialog").close();
+}
+function markGrid(avg){
+ const a=bookMean("1"),b=bookMean("2"),annual=a==null||b==null?null:(a+b)/2;
+ const labels=markLabels(),extra=subjectBook(13).marks;
+ const metric=(label,value)=>'<div><small>'+label+'</small><strong dir=ltr>'+value+'</strong></div>';
+ const rows=subjects.map((name,i)=>{
+ const r=subjectBook(i);
+ const cell=(c,j)=>{
+ if(!r.limits[j])return '<td>—</td>';
+ const tone=!c?"":c[0]/c[1]>=.76?"good":c[0]/c[1]>.25?"mid":"low";
+ return '<td><button class="'+tone+'" aria-label="'+esc(tr(name)+" "+labels[j])+'" onclick="editBook('+i+','+j+')"><bdi dir=ltr>'+(c?markNum(c[0]):"—")+' / '+markNum(c?.[1]??r.limits[j])+'</bdi></button></td>';
+ };
+ return '<tr><th scope=row>'+btn(esc(tr(name))+' <small>✎</small>',"editBook("+i+",-1)")+'</th><td><strong>'+markPct(r.pct)+'</strong>'+(r.old&&!r.possible?'<small>'+L("Saved","مسجل")+'</small>':"")+'</td>'+r.cells.map(cell).join("")+'<td>'+(r.lost==null?"—":markNum(r.lost))+'</td><td>'+markPct(r.lost==null?null:100-r.lost)+'</td></tr>';
+ }).join("");
+ return '<section class=gradeSheet><div class="actions tabs">'+["1","2"].map(t=>btn(L("Term ","الفصل ")+t,"gradeTerm='"+t+"';gradeFilter='';render(false)",gradeTerm===t?"primary":"")).join("")+'</div>'+
+ '<div class=markStats>'+metric(L("Term average","متوسط الفصل"),markPct(avg))+metric(L("Year average","متوسط السنة"),markPct(annual))+'</div>'+
+ '<p>'+L("Tap a score to edit or a subject to adjust marks. Swipe for more columns.","اضغط على الدرجة لتعديلها أو المادة لتغيير التوزيع. اسحب لبقية الأعمدة.")+'</p>'+
+ '<div class=markScroll><table><thead><tr>'+[tr("Subject"),L("Current","الحالي"),...labels,L("Lost","المفقود"),L("Best possible","أقصى نسبة")].map(l=>'<th scope=col>'+l+'</th>').join("")+'</tr></thead><tbody>'+rows+'</tbody></table></div>'+
+ '<p>'+L("Only graded points count. Subjects and terms have equal weight. Saved term grades apply until you enter a breakdown.","تحتسب الدرجات المدخلة فقط. المواد والفصلان متساوية الوزن. تعتمد درجة الفصل المسجلة حتى إدخال التفاصيل.")+'</p>'+
+ btn(L("Conduct","السلوك")+" "+markPct(hasMark(extra[0])?extra[0]:null)+" · "+L("Attendance","المواظبة")+" "+markPct(hasMark(extra[1])?extra[1]:null),"editBook(13,0)","menu")+
+ '<p>'+L("Optional scores do not affect averages. Saved on this browser only.","الدرجات الاختيارية خارج المعدل. تحفظ البيانات في هذا المتصفح فقط.")+'</p>'+btn(tr("Export backup"),"backup()","link")+'</section>';
+}
+
 function grades(){
  gradeTerm??=date>="2027-01-17"?"2":"1";
  const rows=data.grades.map((r,i)=>({...r,i})).filter(r=>termOf(r)===gradeTerm).reverse();
- const g=rows.filter(r=>!r.category||r.category==="Term grade");
- const avg=g.reduce((a,r)=>a+Number(r.score),0)/(g.length||1);
+ const avg=bookMean(gradeTerm);
  const history=rows.filter(r=>!gradeFilter||r.kind===gradeFilter).map(r=>
  '<div class=item><div class=grow style="min-width:0;overflow-wrap:anywhere"><b>'+esc(tr(r.kind))+'</b><p>'+esc(tr(r.category||gradeTypes[0]))+' · '+esc(r.label||"")+' '+esc(r.date||"")+'</p><strong dir=ltr>'+esc(r.points??r.score)+' / '+esc(r.max||100)+' · '+Number(r.score).toFixed(2)+'%</strong><div class=actions>'+btn(L("Edit","تعديل"),"gradeEditor("+r.i+")","link")+remove("grades",r.i)+'</div></div>').join("");
- return (card(heading("2026–27",btn(L("+ Grade","إضافة درجة"),"gradeEditor()","primary"))+
- '<div class=actions>'+["1","2"].map(t=>btn(L("Term ","الفصل ")+t,"gradeTerm='"+t+"';gradeFilter='';render(false)",gradeTerm===t?"primary":"")).join("")+'</div>'+
- (g.length?'<h2>'+avg.toFixed(2)+'%</h2><p>'+L("Equal-weight term average","متوسط درجات الفصل بأوزان متساوية")+' · '+g.length+'</p>':"")+
- '<p>'+L("Private to this browser. Export a backup before switching devices.","محفوظة في هذا المتصفح فقط. صدّر نسخة قبل تغيير الجهاز.")+'</p>'+
+ return (markGrid(avg)+card('<details><summary>'+L("Saved records & estimates","السجلات والتوقعات")+'</summary>'+btn(L("+ Record","إضافة سجل"),"gradeEditor()","link")+
  (rows.length?'<label>'+tr("Subject")+'<select onchange="gradeFilter=this.value;render(false)"><option value="">'+L("All subjects","كل المواد")+'</option>'+[...new Set(rows.map(r=>r.kind))].map(x=>'<option value="'+esc(x)+'" '+(gradeFilter===x?"selected":"")+'>'+esc(tr(x))+'</option>').join("")+'</select></label>':"")+
- (history||empty(L("No grades here yet.","لا توجد درجات هنا بعد.")))+btn(tr("Export backup"),"backup()","link"))+
+ (history||empty(L("No grades here yet.","لا توجد درجات هنا بعد.")))+ '</details>')+
     card(
-      weightedPanel(avg,g.length > 0),
+      weightedPanel(avg??0,avg!=null),
     ) +
     card(
       heading("Required final score") +
@@ -1524,6 +1619,7 @@ function splitPlan(e) {
 }
 // Prepend each release here. The first entry is always the current version.
 const releases = [
+ ["3.4","School grades","الدرجات المدرسية","Enter marks by subject, track individual quizzes and see your term and year averages.","سجل درجات المواد والاختبارات القصيرة وتابع متوسط الفصل والسنة."],
  ["3.3","Grades & finals","الدرجات والنهائيات","Track school grades, check upcoming finals and revisit alerts. Pin resources and count down to term two.","سجل درجاتك وراجع الاختبار القادم والتنبيهات وثبت الملفات وتابع موعد الفصل الثاني."],
   ["3.2", "Community", "المجتمع",
     "Red dots show unread activity. Swipe through photos, preview files and catch up on the last three updates here.",

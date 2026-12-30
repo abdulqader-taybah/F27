@@ -938,3 +938,24 @@ dialog.file-viewer::backdrop{background:rgba(9,10,15,.82)}
 body[data-community] button[data-action=view][data-unread]::after{
  top:-3px;inset-inline-end:-2px;width:10px;height:10px;z-index:1
 }
+.gradeSheet{min-width:0;max-width:100%;padding:14px}
+.markStats,.quizLine{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.markStats div{background:var(--soft);padding:12px;border-radius:14px}
+.markStats strong{display:block;font-size:1.45rem;margin-top:5px}
+.markScroll{overflow:auto;max-height:58vh;border:1px solid var(--line);border-radius:14px;overscroll-behavior:contain;margin:12px 0}
+.markScroll table{border-spacing:0;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+.markScroll :is(th,td){min-width:82px;padding:4px;text-align:center;border-bottom:1px solid var(--line)}
+.markScroll th{position:sticky;background:var(--paper);z-index:1}
+.markScroll th:first-child{inset-inline-start:0;min-width:106px;width:120px;border-inline-end:1px solid var(--line)}
+.markScroll thead th{top:0;background:var(--soft);height:46px;z-index:2;font-size:12px}
+.markScroll thead th:first-child{z-index:3}
+.markScroll button{padding:4px;min-height:44px;font-size:13px;width:100%;border:0;background:var(--bg);border-radius:9px;white-space:nowrap;color:var(--ink)}
+.markScroll th button{background:transparent;text-align:start;white-space:normal;overflow-wrap:anywhere}
+.markScroll small{color:var(--dim)}
+.markScroll td small{display:block}
+.markScroll .good{background:color-mix(in srgb,#22b870 17%,var(--paper))}
+.markScroll .mid{background:color-mix(in srgb,#efa720 19%,var(--paper))}
+.markScroll .low{background:color-mix(in srgb,#e55050 18%,var(--paper))}
+.quizLine{grid-template-columns:1fr 1fr auto;align-items:end}
+#markEdit{display:grid;grid-template-columns:1fr}
+#markError:empty{display:none}

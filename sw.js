@@ -1,4 +1,4 @@
-const key = "f27-shell-v3.3-grades",
+const key = "f27-shell-v3.4-report",
   files = [
     "./",
     "index.html",
